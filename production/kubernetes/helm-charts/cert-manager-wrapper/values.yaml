@@ -1,8 +1,6 @@
 ---
 cert-manager:
   namespace: cert-manager
-  global:
-    defaultStorageClass: "nfs-client"
   installCRDs: true
 
   controller:

@@ -1,0 +1,39 @@
+[project]
+name = "moss-image-model-server"
+version = "0.1.0"
+description = "Image model server for the asset studio (MOSS-Image SFT: text-to-image with lettering and JSON layouts; bf16, blocks offloaded to disk on 8 GB)."
+requires-python = "==3.11.*"
+dependencies = [
+  "model-server-sdk[images]",
+  # The same diffusers commit as the qwen_image server (0.41.0.dev0): the
+  # model needs diffusers 0.38+ for its FLUX.2 VAE and torch 2.9+.
+  "diffusers @ git+https://github.com/huggingface/diffusers@578c9b2c6636ab2424a0e56186268b83623656b2",
+  "torch==2.9.1",
+  "torchvision==0.24.1",
+  "transformers==5.17.0",
+  "accelerate==1.15.0",
+  "safetensors==0.8.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.3"]
+
+[project.scripts]
+moss-image-model-server = "moss_image_model_server.__main__:main"
+
+[tool.uv.sources]
+model-server-sdk = { path = "../../model_server_sdk", editable = true }
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true

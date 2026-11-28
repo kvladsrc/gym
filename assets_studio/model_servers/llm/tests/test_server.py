@@ -135,6 +135,28 @@ def test_each_variant_is_a_request_with_its_seed(llama: _Stub) -> None:
     assert outputs[0].meta["finish_reason"] == "stop"
 
 
+def test_the_translation_model_samples_as_its_card_says(llama: _Stub) -> None:
+    _server(llama, "hy-mt3-7b").generate(_job((1,), "hy-mt3-7b", thinking=True))
+    request = llama.requests[0]
+    assert (request["temperature"], request["top_k"], request["top_p"]) == (0.7, 20, 0.6)
+    assert request["repeat_penalty"] == 1.05
+    # It has no reasoning mode: the switch is ignored, no thinking budget is added.
+    assert request["chat_template_kwargs"] == {"enable_thinking": False}
+    assert request["max_tokens"] == 1024
+    # No system message: the card gives none, and the server's asks for Russian.
+    assert [m["role"] for m in request["messages"]] == ["user"]
+
+
+def test_other_models_have_no_repetition_penalty(llama: _Stub) -> None:
+    _server(llama).generate(_job((1,)))
+    assert llama.requests[0]["repeat_penalty"] == 1.0
+
+
+def test_the_translation_model_has_a_context_that_fits_the_gpu() -> None:
+    assert MODELS["hy-mt3-7b"].context == 8192
+    assert MODELS["qwen3.8-27b"].context == 16_384
+
+
 def test_thinking_and_source_text(llama: _Stub) -> None:
     job = Job(
         task="text-to-text",

@@ -1,0 +1,26 @@
+{{- with .Values.storage.sharedStorage }}
+---
+# The repositories. The GerritCluster names this claim as its external
+# shared claim, and the operator mounts its git/ directory.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .claim }}
+  labels:
+    app.kubernetes.io/name: gerrit-shared
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+  # The pod that uses the claim comes from the operator, possibly after
+  # Helm's wait has ended. Pick the node now, as for the backup claim.
+  {{- with first ((lookup "v1" "Node" "" "").items | default list) }}
+  annotations:
+    volume.kubernetes.io/selected-node: {{ .metadata.name }}
+  {{- end }}
+spec:
+  storageClassName: {{ .storageClass }}
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .size }}
+{{- end }}

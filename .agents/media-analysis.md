@@ -66,8 +66,9 @@ as ordinary nodes with text outputs; there is no special model contract.
 
 ## Image generation
 
-Images may come from Studio's local models or from Codex's built-in image
-generation. Run Codex with its ChatGPT session,
-`env -u OPENAI_API_KEY codex exec ...`, never with an API key from the
-environment. Keep the prompts, the tool and the authentication used next to
-the images, for example in a `manifest.json`.
+Images come from Studio's local models: `moss_image` for new pictures,
+`qwen_image` for edits and transparency, `birefnet` for cut-outs. When the
+Studio queue is long, or for a model the Studio lacks, use fal.ai, which is paid
+(see `games/AGENTS.md`). Codex image generation is no longer used. Keep the
+prompts, the tool and the model next to the images, for example in a
+`manifest.json`.

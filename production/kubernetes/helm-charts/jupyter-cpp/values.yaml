@@ -14,7 +14,7 @@ nxs:
       accessModes:
         - ReadWriteOnce
       size: 5Gi
-      storageClassName: nfs-client
+      storageClassName: local-backed-up
 
   deployments:
     jupyter-cpp:

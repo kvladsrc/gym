@@ -1,0 +1,126 @@
+{{- with .Values.backup }}
+{{- if .enabled }}
+---
+# Bundles of the latest two nights. Rebuildable: the next run writes
+# them again, and the copy that matters is the one taken off the node.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $.Values.gerrit.name }}-backup
+  labels:
+    app.kubernetes.io/name: gerrit-backup
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+  # The class provisions a volume only for the first pod that uses the
+  # claim, here the nightly CronJob, and Helm's wait times out on a claim
+  # that is not bound yet. Pick the node now, as the scheduler would for
+  # that pod. lookup is empty under helm template, which does not wait.
+  {{- with first ((lookup "v1" "Node" "" "").items | default list) }}
+  annotations:
+    volume.kubernetes.io/selected-node: {{ .metadata.name }}
+  {{- end }}
+spec:
+  storageClassName: local-rebuildable
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .size }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $.Values.gerrit.name }}-backup
+  labels:
+    app.kubernetes.io/name: gerrit-backup
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+spec:
+  schedule: {{ .schedule | quote }}
+  timeZone: Etc/UTC
+  # The cluster is often off at night. A day's run missed then starts as
+  # soon as the cluster is up: the deadline spans the whole day.
+  startingDeadlineSeconds: 86400
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: gerrit-backup
+            app.kubernetes.io/instance: {{ $.Release.Name }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          # Gerrit's user, the owner of the repositories.
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 100
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: bundle
+              image: {{ .image | quote }}
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  cd /backup
+                  rm -rf .tmp
+                  mkdir .tmp
+                  find /shared/git -type d -name '*.git' -prune | sort \
+                    > .tmp/repositories
+                  while read -r repo; do
+                    name=${repo#/shared/git/}
+                    out="/backup/.tmp/${name%.git}.bundle"
+                    mkdir -p "$(dirname "$out")"
+                    # Every ref, so NoteDb comes along: reviews in
+                    # refs/changes, accounts and groups in All-Users.
+                    git -C "$repo" bundle create --quiet "$out" --all
+                    git -C "$repo" bundle verify --quiet "$out"
+                  done < .tmp/repositories
+                  date -u +%Y-%m-%dT%H:%M:%SZ > .tmp/COMPLETE
+                  rm -rf previous
+                  if [ -d latest ]; then mv latest previous; fi
+                  mv .tmp latest
+                  du -ah latest
+              env:
+                - name: HOME
+                  value: /tmp
+              resources:
+                {{- toYaml .resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: shared
+                  mountPath: /shared
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: shared
+              persistentVolumeClaim:
+                claimName: {{ $.Values.storage.sharedStorage.claim }}
+                readOnly: true
+            - name: backup
+              persistentVolumeClaim:
+                claimName: {{ $.Values.gerrit.name }}-backup
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+{{- end }}
+{{- end }}

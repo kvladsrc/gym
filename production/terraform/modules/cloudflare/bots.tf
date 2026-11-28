@@ -6,6 +6,9 @@ resource "cloudflare_bot_management" "bonfirelit" {
 
   # Bot Fight Mode challenges traffic that matches known bots. No rule can
   # skip it, and it brings JavaScript detections: a script in HTML pages.
+  # The API refuses fight_mode without them ("cannot enable Fight_Mode
+  # while EnableJS is disabled"), so both are set.
+  enable_js  = true
   fight_mode = true
 
   # AI scrapers and crawlers are blocked; the managed robots.txt tells them.

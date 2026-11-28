@@ -28,6 +28,19 @@ miniflux:
   postgresql:
     enabled: false
 
+  # The chart's liveness probe asks /healthcheck, which pings PostgreSQL,
+  # so a database stall on NFS restarted Miniflux, and a restart cannot
+  # fix the database. /liveness (Miniflux 2.3.0 and later) answers
+  # without it.
+  probes:
+    liveness:
+      custom: true
+      spec:
+        httpGet:
+          path: /liveness
+          port: 8080
+        timeoutSeconds: 5
+
   resources:
     requests:
       cpu: 10m

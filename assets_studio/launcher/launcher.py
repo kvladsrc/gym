@@ -61,6 +61,7 @@ logger = logging.getLogger("launcher")
 # them yourself, or add yours here when your config names them differently.
 RECIPES = {
     "qwen_image": "qwen_image",
+    "moss_image": "moss_image",
     "flux3": "flux3",
     "birefnet": "birefnet",
     "pbrfusion4": "pbrfusion4",
@@ -97,6 +98,8 @@ RECIPES = {
     "qwen3_tts_clone": "qwen3_tts_clone",
     "gemma": "gemma",
     "qwen": "qwen",
+    "translator": "translator",
+    "qwen3_asr": "qwen3_asr",
     "unlimited_ocr": "unlimited_ocr",
     "qwen_review": "qwen_review",
 }

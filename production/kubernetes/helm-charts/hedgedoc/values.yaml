@@ -37,7 +37,7 @@ nxs:
       accessModes:
         - ReadWriteOnce
       size: 2Gi
-      storageClassName: nfs-client
+      storageClassName: local-backed-up
 
   deployments:
     hedgedoc:

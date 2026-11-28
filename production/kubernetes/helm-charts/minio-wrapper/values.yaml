@@ -6,7 +6,7 @@ minio:
 
   # Enable persistence for terraform state storage
   persistence:
-    storageClass: "nfs-client"
+    storageClass: "local-backed-up"
     enabled: true
     size: 10Gi
 
@@ -62,6 +62,15 @@ minio:
 
   # Mode - standalone for simple deployment
   mode: standalone
+
+  # MinIO no longer publishes its images: quay.io and Docker Hub refuse
+  # minio/minio and minio/mc (401). The node still has the server image,
+  # which carries the mc release of the chart's own mcImage, so the bucket
+  # job runs from that image too.
+  mcImage:
+    repository: quay.io/minio/minio
+    tag: RELEASE.2024-12-18T13-15-44Z
+    pullPolicy: IfNotPresent
 
   # Trusted CA certificate for cert-manager
   trustedCertsSecret: minio-ca-cert # pragma: allowlist secret

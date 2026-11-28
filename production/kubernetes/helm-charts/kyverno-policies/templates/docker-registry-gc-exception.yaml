@@ -1,5 +1,5 @@
 ---
-apiVersion: kyverno.io/v2
+apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
   name: docker-registry-garbage-collector-resources
@@ -13,17 +13,11 @@ metadata:
       seconds. Kanboard task 166 documented them as an accepted transient
       batch exception to require-container-resources.
 spec:
-  exceptions:
-    - policyName: require-container-resources
-      ruleNames:
-        - require-cpu-memory-requests-limits
-  match:
-    any:
-      - resources:
-          kinds:
-            - Pod
-            - Job
-          namespaces:
-            - docker-registry
-          names:
-            - docker-registry-garbage-collector-*
+  policyRefs:
+    - name: require-container-resources
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: docker-registry-garbage-collector
+      expression: >-
+        object.metadata.namespace == 'docker-registry' &&
+        object.metadata.name.startsWith('docker-registry-garbage-collector-')

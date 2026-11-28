@@ -96,6 +96,7 @@
     name: helm-chart-version-check
     files:
       - ^production/kubernetes/helm-charts/
+      - ^production/playbooks/helm-chart-version-check\.yaml$
     post-run: production/playbooks/notify-ntfy-on-failure.yaml
     run: production/playbooks/helm-chart-version-check.yaml
 

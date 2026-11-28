@@ -1,0 +1,11 @@
+---
+# Rendered here, like the Secrets in secrets.yaml: the key sits in the
+# top-level gerrit values, which the nxs subchart cannot read.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gerrit-known-hosts
+  labels:
+    {{- include "zuul.labels" . | nindent 4 }}
+data:
+  ssh_known_hosts: {{ .Values.gerrit.knownHosts | quote }}

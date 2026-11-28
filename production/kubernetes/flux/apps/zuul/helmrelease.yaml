@@ -11,6 +11,9 @@ spec:
   targetNamespace: zuul
   storageNamespace: zuul
   interval: 10m
+  # Helm waits for the rollout, and the executor may spend up to its
+  # 20 min grace period finishing running builds before it is replaced.
+  timeout: 30m
   chart:
     spec:
       chart: ./production/kubernetes/helm-charts/zuul
@@ -33,32 +36,32 @@ spec:
             scheduler:
               # renovate: datasource=docker
               # renovate: depName=quay.io/zuul-ci/zuul-scheduler
-              imageTag: 14.3.0
+              imageTag: 14.3.0@sha256:d6b58c2c20b3466b491d079450cfc5fb9ded92613f4f6f8c0dbc30f0dfa59dca
         zuul-executor:
           containers:
             executor:
               # renovate: datasource=docker
               # renovate: depName=quay.io/zuul-ci/zuul-executor
-              imageTag: 14.3.0
+              imageTag: 14.3.0@sha256:92cb81d6a076af56617c8024ac14fb4e2222bb835769b35019583679eddbcdd9
       deployments:
         zuul-fingergw:
           containers:
             fingergw:
               # renovate: datasource=docker
               # renovate: depName=quay.io/zuul-ci/zuul-fingergw
-              imageTag: 14.3.0
+              imageTag: 14.3.0@sha256:f7e8dc32b8a5c17b3b59baa280a1e7fb3235936ffd3062f0bf5259b34866bb9c
         zuul-launcher:
           containers:
             launcher:
               # renovate: datasource=docker
               # renovate: depName=quay.io/zuul-ci/zuul-launcher
-              imageTag: 14.3.0
+              imageTag: 14.3.0@sha256:0abdb2596b0c2a1e82325753482a7167fbe763f623d5e9ef14254711a2ffc2a4
         zuul-web:
           containers:
             web:
               # renovate: datasource=docker
               # renovate: depName=quay.io/zuul-ci/zuul-web
-              imageTag: 14.3.0
+              imageTag: 14.3.0@sha256:ea3e36094a5a83dc656d9ac0feba18d66a0020886663f1680ecc019d52b9d8fc
       # yamllint enable rule:line-length
   dependsOn:
     - name: gerrit

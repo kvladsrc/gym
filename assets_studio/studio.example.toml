@@ -35,6 +35,11 @@ title = "Qwen-Image 2.1"
 url = "http://127.0.0.1:9109"
 
 [[servers]]
+id = "moss_image"
+title = "MOSS-Image"
+url = "http://127.0.0.1:9152"
+
+[[servers]]
 id = "flux3"
 title = "FLUX 3 Klein"
 url = "http://127.0.0.1:9149"
@@ -212,7 +217,8 @@ id = "qwen3_tts_clone"
 title = "Qwen3-TTS · voice of a sample"
 url = "http://127.0.0.1:9141"
 
-# Text: generation, image and video descriptions, OCR, Steam review forecasts
+# Text: generation, image and video descriptions, speech recognition, OCR, Steam review
+# forecasts
 
 [[servers]]
 id = "gemma"
@@ -223,6 +229,16 @@ url = "http://127.0.0.1:9106"
 id = "qwen"
 title = "Qwen3.8"
 url = "http://127.0.0.1:9107"
+
+[[servers]]
+id = "translator"
+title = "Hy-MT3 · translation"
+url = "http://127.0.0.1:9153"
+
+[[servers]]
+id = "qwen3_asr"
+title = "Qwen3-ASR · speech to text"
+url = "http://127.0.0.1:9151"
 
 [[servers]]
 id = "unlimited_ocr"

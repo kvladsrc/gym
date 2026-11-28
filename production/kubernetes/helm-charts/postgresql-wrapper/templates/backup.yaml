@@ -1,0 +1,134 @@
+{{- with .Values.backup }}
+{{- if .enabled }}
+---
+# Dumps of the latest two nights. Rebuildable: the next run writes
+# them again, and the copy that matters is the one taken off the node.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $.Release.Name }}-backup
+  labels:
+    app.kubernetes.io/name: postgresql-backup
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+  # The class provisions a volume only for the first pod that uses the
+  # claim, here the nightly CronJob, and Helm's wait times out on a claim
+  # that is not bound yet. Pick the node now, as the scheduler would for
+  # that pod. lookup is empty under helm template, which does not wait.
+  {{- with first ((lookup "v1" "Node" "" "").items | default list) }}
+  annotations:
+    volume.kubernetes.io/selected-node: {{ .metadata.name }}
+  {{- end }}
+spec:
+  storageClassName: local-rebuildable
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .size }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $.Release.Name }}-backup
+  labels:
+    app.kubernetes.io/name: postgresql-backup
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+spec:
+  schedule: {{ .schedule | quote }}
+  timeZone: Etc/UTC
+  # The cluster is often off at night. A day's run missed then starts as
+  # soon as the cluster is up: the deadline spans the whole day.
+  startingDeadlineSeconds: 86400
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: postgresql-backup
+            app.kubernetes.io/instance: {{ $.Release.Name }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: dump
+              # The server's own image: pg_dump of the same version.
+              image: "{{ $.Values.postgresql.image.registry }}/{{ $.Values.postgresql.image.repository }}@{{ $.Values.postgresql.image.digest }}"
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  set -euo pipefail
+                  cd /backup
+                  # Started together with the cluster, the job may come
+                  # before the server: wait up to 10 minutes for it.
+                  for _ in $(seq 120); do
+                    pg_isready --quiet && break
+                    sleep 5
+                  done
+                  rm -rf .tmp
+                  mkdir .tmp
+                  # Roles with their password hashes, and tablespaces.
+                  pg_dumpall --globals-only --file=.tmp/globals.sql
+                  psql --no-psqlrc --tuples-only --no-align \
+                    --dbname=postgres --command="SELECT datname
+                      FROM pg_database
+                      WHERE datallowconn AND NOT datistemplate
+                      ORDER BY 1" > .tmp/databases
+                  while read -r db; do
+                    pg_dump --format=custom --dbname="$db" \
+                      --file=".tmp/$db.dump"
+                    # The archive must read back.
+                    pg_restore --list ".tmp/$db.dump" > /dev/null
+                  done < .tmp/databases
+                  date -u +%Y-%m-%dT%H:%M:%SZ > .tmp/COMPLETE
+                  rm -rf previous
+                  if [ -d latest ]; then mv latest previous; fi
+                  mv .tmp latest
+                  ls -l latest
+              env:
+                - name: PGHOST
+                  value: {{ $.Release.Name }}
+                - name: PGUSER
+                  value: postgres
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $.Release.Name }}
+                      key: postgres-password
+              resources:
+                {{- toYaml .resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: {{ $.Release.Name }}-backup
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+{{- end }}
+{{- end }}

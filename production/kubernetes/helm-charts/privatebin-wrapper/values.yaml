@@ -6,7 +6,7 @@ privatebin:
     pvc:
       requests: "1Gi"
       accessModes: "ReadWriteOnce"
-      storageClass: "nfs-client"
+      storageClass: "local-backed-up"
     emptyDir: false
 
   ingress:

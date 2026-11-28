@@ -5,3 +5,17 @@ resources:
   - gotk-components.yaml
   - notifications.yaml
   - tofu-controller.yaml
+patches:
+  # Each image automation clones master at depth 1, the whole monorepo
+  # (about 485 MiB), whenever master or its image policy moves, and
+  # with the default of 4 concurrent reconciles both automations can
+  # clone at once. The controller peaked at 989 MiB of its 1 GiB limit and was
+  # OOM-killed three times in the week to 2026-11-27. One reconcile at a
+  # time keeps a single clone in memory.
+  - target:
+      kind: Deployment
+      name: image-automation-controller
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --concurrent=1

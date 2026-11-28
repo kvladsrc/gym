@@ -3,7 +3,7 @@ apiVersion: v2
 name: kanboard-wrapper
 description: "Wrapper chart: kanboard"
 type: application
-version: 0.8.0
+version: 0.9.0
 dependencies:
   - name: kanboard
     version: 1.3.0

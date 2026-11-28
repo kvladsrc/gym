@@ -50,7 +50,9 @@ kube-state-metrics:
       memory: 64Mi
     limits:
       cpu: 200m
-      memory: 128Mi
+      # It runs at 30 to 50 MiB, but the five pods of the week to
+      # 2026-11-27 peaked at 91 to 123 MiB, near the old 128Mi limit.
+      memory: 256Mi
 
 otel-agent:
   fullnameOverride: otel-agent

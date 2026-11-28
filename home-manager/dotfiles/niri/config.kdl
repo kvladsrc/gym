@@ -29,8 +29,8 @@ layout {
     border {
         on
         width 1
-        active-color "#b9aa8c"
-        inactive-color "#454039"
+        active-color "#8fb5ad"
+        inactive-color "#3b4042"
     }
 
     shadow {

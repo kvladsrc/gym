@@ -12,7 +12,24 @@ spec:
   interval: 10m
   timeout: 5m
   prune: true
-  wait: true
+  # Apply, then check only Terraform. Waiting for every applied object
+  # kept this Kustomization unhealthy: the image objects and Terraform
+  # are usually mid-reconcile, so the check timed out on most runs and
+  # its alert never cleared. HelmReleases alert on their own, but an
+  # Alert cannot select Terraform, so its result is checked here.
+  wait: false
+  healthChecks:
+    - apiVersion: infra.contrib.fluxcd.io/v1alpha2
+      kind: Terraform
+      name: production
+      namespace: flux-system
+  healthCheckExprs:
+    - apiVersion: infra.contrib.fluxcd.io/v1alpha2
+      kind: Terraform
+      current: >-
+        status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
+      failed: >-
+        status.conditions.exists(e, e.type == 'Ready' && e.status == 'False')
 
   decryption:
     provider: sops

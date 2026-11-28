@@ -1,6 +1,9 @@
 ---
 local-path-provisioner:
   storageClass:
+    # The name the chart derives today, set so that
+    # templates/storageclass-backed-up.yaml can use it too.
+    provisionerName: cluster.local/local-path-provisioner
     name: local-rebuildable
     defaultClass: false
     defaultVolumeType: hostPath

@@ -190,10 +190,25 @@
         cursor: pointer;
         box-shadow:
           inset -4px -4px 0 0 rgba(0, 0, 0, 0.3),
-          inset 4px 4px 0 0 rgba(255, 255, 255, 0.3);
+          inset 4px 4px 0 0 rgba(255, 255, 255, 0.3),
+          0 4px 0 0 rgba(0, 0, 0, 0.35);
+        transition:
+          transform 0.08s ease-out,
+          box-shadow 0.08s ease-out,
+          filter 0.08s;
       }
-      .btn:active {
-        transform: translateY(2px);
+      @media (hover: hover) {
+        .btn:hover:not(:disabled) {
+          transform: translateY(-2px);
+          filter: brightness(1.1);
+          box-shadow:
+            inset -4px -4px 0 0 rgba(0, 0, 0, 0.3),
+            inset 4px 4px 0 0 rgba(255, 255, 255, 0.3),
+            0 6px 0 0 rgba(0, 0, 0, 0.35);
+        }
+      }
+      .btn:active:not(:disabled) {
+        transform: translateY(3px);
         box-shadow: inset 4px 4px 0 0 rgba(0, 0, 0, 0.3);
       }
       .btn.blue {
@@ -252,7 +267,39 @@
       .topbar {
         display: flex;
         justify-content: flex-end;
+        gap: 6px;
         margin-bottom: -12px;
+      }
+      .snd {
+        display: flex;
+        align-items: center;
+        padding: 0 7px;
+        border: 0;
+        border-radius: 0;
+        background: var(--panel);
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .snd svg {
+        width: 16px;
+        height: 16px;
+        shape-rendering: crispEdges;
+      }
+      .snd .w,
+      .snd.on .x {
+        display: none;
+      }
+      .snd.on .w {
+        display: inline;
+      }
+      .snd.on {
+        color: var(--you);
+      }
+      @media (hover: hover) {
+        .snd:hover,
+        .lang button:not(.on):hover {
+          color: var(--ink);
+        }
       }
       .lang {
         display: flex;
@@ -353,6 +400,22 @@
       .pips i.done {
         background: var(--you);
       }
+      /* with the answer shown right away, a pip keeps its colour */
+      .pips i.ok {
+        background: var(--win);
+      }
+      .pips i.no {
+        background: var(--lose);
+      }
+      .pips i.just {
+        animation: pip 0.42s steps(4);
+      }
+      @keyframes pip {
+        0% {
+          transform: scale(1.9);
+          background: var(--ink);
+        }
+      }
       .pips i.now {
         background: var(--ink);
         animation: blink 1s steps(1) infinite;
@@ -427,10 +490,24 @@
         width: 100%;
         height: 100%;
         object-fit: contain;
-        transition: opacity 0.12s steps(2);
+        transition: transform 0.3s ease-out;
       }
       .frame img.loading {
         opacity: 0;
+      }
+      /* a loaded shot comes in like a CRT scan, top to bottom */
+      .frame img.in {
+        animation: scan 0.3s steps(6) backwards;
+      }
+      @keyframes scan {
+        0% {
+          clip-path: inset(0 0 100% 0);
+          filter: brightness(1.8) saturate(0.4);
+        }
+        100% {
+          clip-path: inset(0);
+          filter: none;
+        }
       }
       /* «Сразу показывать ответ» */
       .stamp,
@@ -453,24 +530,35 @@
       .opt.good .stamp {
         display: block;
         background: var(--win);
-        animation: pop 0.45s steps(3) both;
+        animation: pop 0.42s steps(4) both;
       }
       .opt.bad .stamp {
         display: block;
         background: var(--lose);
+        animation: thud 0.3s steps(3) both;
       }
       .opt.bad {
         animation: shake 0.4s steps(4) both;
       }
       @keyframes pop {
         0% {
-          transform: translate(-50%, -50%) scale(0.3);
+          transform: translate(-50%, -50%) rotate(-10deg) scale(0.3);
         }
-        60% {
-          transform: translate(-50%, -50%) scale(1.2);
+        55% {
+          transform: translate(-50%, -50%) rotate(4deg) scale(1.25);
         }
         100% {
-          transform: translate(-50%, -50%) scale(1);
+          transform: translate(-50%, -50%) rotate(-3deg) scale(1);
+        }
+      }
+      @keyframes thud {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) rotate(8deg) scale(2);
+        }
+        100% {
+          opacity: 1;
+          transform: translate(-50%, -50%) rotate(3deg) scale(1);
         }
       }
       @keyframes shake {
@@ -500,6 +588,13 @@
       }
       .pair.reveal .ftag.on {
         display: block;
+        animation: tagIn 0.3s steps(3) 0.28s backwards;
+      }
+      @keyframes tagIn {
+        from {
+          opacity: 0;
+          transform: translateY(-14px);
+        }
       }
       .pair.reveal .opt,
       .pair.reveal .opt:hover {
@@ -604,6 +699,7 @@
         aspect-ratio: 1;
         image-rendering: pixelated;
         box-shadow: 0 0 0 4px var(--bg);
+        transition: filter 0.6s steps(4);
       }
       .fighter.lose .face {
         filter: grayscale(1) brightness(0.6);
@@ -649,6 +745,7 @@
         display: block;
         height: 100%;
         width: 0;
+        transition: width 1s steps(20);
       }
       .fighter.you .meter i {
         background: var(--you);
@@ -814,6 +911,206 @@
       footer a {
         color: inherit;
       }
+
+      /* Motion: every action gets an answer on screen. All of it stops under prefers-reduced-motion. */
+      section:not([hidden]) {
+        animation: viewIn 0.28s ease-out backwards;
+      }
+      @keyframes viewIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+      .wait {
+        visibility: hidden;
+      }
+      /* text split into letters (letters() in the script) */
+      .w {
+        display: inline-block;
+        white-space: nowrap;
+      }
+      .ch {
+        display: inline-block;
+      }
+      .logo .ch {
+        animation:
+          dropIn 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) backwards,
+          bob 2.8s ease-in-out infinite;
+        animation-delay:
+          calc(var(--i) * 55ms),
+          calc(var(--i) * 140ms + 0.7s);
+      }
+      @keyframes dropIn {
+        from {
+          opacity: 0;
+          transform: translateY(-36px);
+        }
+      }
+      @keyframes bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-4px);
+        }
+      }
+
+      /* the two cards: lift on hover, pop on a pick, the other one steps back, the next pair drops in */
+      .opt {
+        transition:
+          transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1),
+          opacity 0.16s ease-out;
+      }
+      @media (hover: hover) {
+        .opt:hover {
+          transform: translateY(-4px);
+        }
+        .opt:hover .frame img {
+          transform: scale(1.04);
+        }
+      }
+      .opt:active {
+        transform: translateY(1px) scale(0.985);
+        transition-duration: 0.05s;
+      }
+      .opt.dim {
+        opacity: 0.4;
+        transform: scale(0.965);
+      }
+      .opt.enter {
+        animation: cardIn 0.36s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+      }
+      #optB.enter {
+        animation-delay: 70ms;
+      }
+      @keyframes cardIn {
+        0% {
+          opacity: 0;
+          transform: translateY(22px) scale(0.94);
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      .opt.hit {
+        animation: pick 0.2s ease-out;
+      }
+      @keyframes pick {
+        45% {
+          transform: translateY(-7px) scale(1.035);
+        }
+      }
+      /* a miss: the right card blinks green */
+      .pair.reveal .opt.right:not(.good) {
+        animation: hint 0.3s steps(1) 0.35s 3;
+      }
+      @keyframes hint {
+        50% {
+          background: #257179;
+        }
+      }
+
+      /* end of a round: fighters slide in, VS slams, scores count, the verdict drops letter by letter */
+      .vsrow .fighter.you {
+        animation: fromL 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+      }
+      .vsrow .fighter.bot {
+        animation: fromR 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) 0.06s backwards;
+      }
+      .vsrow .fighter.win {
+        animation: winPop 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+      }
+      @keyframes fromL {
+        from {
+          opacity: 0;
+          transform: translateX(-70px);
+        }
+      }
+      @keyframes fromR {
+        from {
+          opacity: 0;
+          transform: translateX(70px);
+        }
+      }
+      @keyframes winPop {
+        40% {
+          transform: scale(1.08);
+        }
+      }
+      .vs.slam,
+      #v-stats .vs {
+        animation: vsIn 0.22s ease-in backwards;
+      }
+      #v-stats .vs {
+        animation-delay: 0.25s;
+      }
+      @keyframes vsIn {
+        from {
+          opacity: 0;
+          transform: scale(3) rotate(-12deg);
+        }
+      }
+      .jolt {
+        animation: jolt 0.26s steps(4);
+      }
+      @keyframes jolt {
+        25% {
+          transform: translate(-4px, 2px);
+        }
+        50% {
+          transform: translate(3px, -2px);
+        }
+        75% {
+          transform: translate(-2px, 1px);
+        }
+      }
+      .big.bump {
+        animation: bump 0.16s steps(2);
+      }
+      @keyframes bump {
+        50% {
+          transform: scale(1.25);
+        }
+      }
+      .verdict .ch {
+        animation: slam 0.5s cubic-bezier(0.25, 1.7, 0.5, 1) backwards;
+        animation-delay: calc(var(--i) * 45ms);
+      }
+      .verdict.win .ch {
+        animation:
+          slam 0.5s cubic-bezier(0.25, 1.7, 0.5, 1) backwards,
+          bob 1.4s ease-in-out infinite;
+        animation-delay:
+          calc(var(--i) * 45ms),
+          calc(var(--i) * 90ms + 0.7s);
+      }
+      @keyframes slam {
+        from {
+          opacity: 0;
+          transform: translateY(-28px) scale(1.7);
+        }
+      }
+      .lrow {
+        animation: rowIn 0.32s ease-out backwards;
+        animation-delay: calc(var(--i, 0) * 45ms);
+      }
+      @keyframes rowIn {
+        from {
+          opacity: 0;
+          transform: translateX(-14px);
+        }
+      }
+      /* pixel particles (FX in the script) */
+      .fx {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 30;
+      }
       @media (prefers-reduced-motion: reduce) {
         * {
           animation: none !important;
@@ -825,13 +1122,31 @@
   <body>
     <div class="wrap">
       <div class="topbar">
+        <button type="button" class="snd" id="snd">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <rect x="1" y="5" width="3" height="6" />
+            <rect x="4" y="4" width="2" height="8" />
+            <rect x="6" y="2" width="2" height="12" />
+            <g class="w">
+              <rect x="10" y="6" width="2" height="4" />
+              <rect x="13" y="3" width="2" height="10" />
+            </g>
+            <g class="x">
+              <rect x="10" y="5" width="2" height="2" />
+              <rect x="14" y="5" width="2" height="2" />
+              <rect x="12" y="7" width="2" height="2" />
+              <rect x="10" y="9" width="2" height="2" />
+              <rect x="14" y="9" width="2" height="2" />
+            </g>
+          </svg>
+        </button>
         <div class="lang" role="group" aria-label="Language">
           <button type="button" data-lang="en">EN</button
           ><button type="button" data-lang="ru">RU</button>
         </div>
       </div>
       <section id="v-title">
-        <h1 class="logo" data-t="title"></h1>
+        <h1 class="logo" id="logo"></h1>
         <div class="menu">
           <button class="btn" id="play" type="button" data-t="play"></button>
           <button
@@ -927,7 +1242,7 @@
             <div class="lbl" data-t="you"></div>
             <div class="big" id="youScore"></div>
           </div>
-          <div class="vs">VS</div>
+          <div class="vs" id="vsEnd">VS</div>
           <div class="fighter bot" id="fBot">
             <img class="face" src="face_bot.png" alt="" />
             <div class="lbl" data-t="robot"></div>
@@ -1068,6 +1383,7 @@
             nsfw: false,
             instant: false,
             lang: "en",
+            sound: true,
           };
         }
         function load() {
@@ -1080,6 +1396,7 @@
               s.nsfw = s.nsfw === true;
               s.instant = s.instant === true;
               s.lang = s.lang === "ru" ? "ru" : "en";
+              s.sound = s.sound !== false;
               if (s.cur && !(SHOTS[s.cur[0]] && SHOTS[s.cur[1]])) s.cur = null;
               return s;
             }
@@ -1106,7 +1423,8 @@
             nsfw: "Show 18+ games",
             source: "Code on GitHub",
             how1: "Two games of the same genre, both released on Steam in 2026. Pick the one with more reviews. Under the screenshots are the genres and tags from the store. A round is 10 pairs, then you see your score against the robot. The robot is a neural network that sees exactly what you see.",
-            how2: "Recognize a game? Press “I know it”: such pairs count neither for you nor for the robot. Don't look anything up online. Keys: <kbd>←</kbd> <kbd>→</kbd> pick, <kbd>K</kbd> I know it, <kbd>S</kbd> skip, <kbd>Backspace</kbd> back.",
+            how2: "Recognize a game? Press “I know it”: such pairs count neither for you nor for the robot. Don't look anything up online. Keys: <kbd>←</kbd> <kbd>→</kbd> pick, <kbd>K</kbd> I know it, <kbd>S</kbd> skip, <kbd>Backspace</kbd> back, <kbd>M</kbd> sound.",
+            sound: "Sound (M)",
             q: "Which game has more reviews on Steam?",
             altA: "Screenshot of the first game",
             altB: "Screenshot of the second game",
@@ -1167,7 +1485,8 @@
             nsfw: "Показывать игры 18+",
             source: "Код на GitHub",
             how1: "Две игры одного жанра, обе вышли в Steam в 2026 году. Выберите ту, у которой больше отзывов. Под скриншотами жанры и метки из магазина. Раунд из 10 пар, после него счёт против робота. Робот здесь нейросеть, которая видит то же, что и вы.",
-            how2: "Узнали игру — жмите «Знаю игру»: такие пары не идут в счёт ни вам, ни роботу. Ничего не ищите в интернете. Клавиши: <kbd>←</kbd> <kbd>→</kbd> выбор, <kbd>K</kbd> знаю игру, <kbd>S</kbd> пропуск, <kbd>Backspace</kbd> назад.",
+            how2: "Узнали игру — жмите «Знаю игру»: такие пары не идут в счёт ни вам, ни роботу. Ничего не ищите в интернете. Клавиши: <kbd>←</kbd> <kbd>→</kbd> выбор, <kbd>K</kbd> знаю игру, <kbd>S</kbd> пропуск, <kbd>Backspace</kbd> назад, <kbd>M</kbd> звук.",
+            sound: "Звук (M)",
             q: "У какой игры больше отзывов в Steam?",
             altA: "Скриншот первой игры",
             altB: "Скриншот второй игры",
@@ -1238,6 +1557,425 @@
             n.alt = t(n.dataset.ta);
           for (const b of document.querySelectorAll(".lang button"))
             b.classList.toggle("on", b.dataset.lang === state.lang);
+          letters($("logo"), t("title"));
+          renderSnd();
+        }
+
+        // ---- feel: soft synthesized sounds and pixel particles ----
+        const calm =
+          window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)");
+        const still = () => !!(calm && calm.matches);
+        const PAL = {
+          you: "#ffcd75",
+          bot: "#41a6f6",
+          win: "#a7f070",
+          lose: "#ef7d57",
+          ink: "#f4f4f4",
+          muted: "#94b0c2",
+          edge: "#566c86",
+          green: "#38b764",
+          cyan: "#73eff7",
+        };
+        // Web Audio, no sound files: short triangle and sine notes on a C major pentatonic, through a
+        // low-pass and a quiet dark echo. The AudioContext starts on the first sound, inside a click or key.
+        const SFX = (() => {
+          let ac = null,
+            bus = null,
+            echo = null,
+            hiss = null;
+          function boot() {
+            if (ac) {
+              if (ac.state === "suspended") ac.resume();
+              return true;
+            }
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            try {
+              ac = new AC();
+            } catch (e) {
+              return false;
+            }
+            bus = ac.createGain();
+            bus.gain.value = 0.32; // master volume
+            const soft = ac.createBiquadFilter();
+            soft.type = "lowpass";
+            soft.frequency.value = 5000;
+            bus.connect(soft).connect(ac.destination);
+            echo = ac.createGain();
+            echo.gain.value = 0.25;
+            const delay = ac.createDelay(1),
+              back = ac.createGain(),
+              dark = ac.createBiquadFilter();
+            delay.delayTime.value = 0.13;
+            back.gain.value = 0.3;
+            dark.type = "lowpass";
+            dark.frequency.value = 2200;
+            echo.connect(delay).connect(dark).connect(bus);
+            dark.connect(back).connect(delay);
+            hiss = ac.createBuffer(1, ac.sampleRate / 2, ac.sampleRate);
+            const ch = hiss.getChannelData(0);
+            for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+            return true;
+          }
+          function env(g, t, vol, a, dur) {
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(vol, t + a);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          }
+          function tone(f, t, dur, o) {
+            const osc = ac.createOscillator(),
+              g = ac.createGain();
+            osc.type = o.type || "triangle";
+            osc.frequency.setValueAtTime(f, t);
+            if (o.to)
+              osc.frequency.exponentialRampToValueAtTime(
+                o.to,
+                t + (o.glide || dur),
+              );
+            env(g, t, o.vol, o.a || 0.006, dur);
+            osc.connect(g).connect(bus);
+            if (o.echo) g.connect(echo);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          }
+          function noise(t, dur, from, to, vol) {
+            const src = ac.createBufferSource(),
+              bp = ac.createBiquadFilter(),
+              g = ac.createGain();
+            src.buffer = hiss;
+            bp.type = "bandpass";
+            bp.Q.value = 1.2;
+            bp.frequency.setValueAtTime(from, t);
+            bp.frequency.exponentialRampToValueAtTime(to, t + dur);
+            env(g, t, vol, dur * 0.35, dur);
+            src.connect(bp).connect(g).connect(bus);
+            src.start(t);
+            src.stop(t + dur + 0.02);
+          }
+          const N = (s) => 523.25 * Math.pow(2, s / 12); // s semitones from C5
+          const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+          const step = (k) =>
+            N(PENTA[Math.max(0, Math.min(k, PENTA.length - 1))]);
+          const S = {
+            click(t) {
+              tone(720, t, 0.06, { type: "sine", to: 430, vol: 0.3 });
+            },
+            toggle(t, on) {
+              tone(on ? 520 : 880, t, 0.08, {
+                type: "sine",
+                to: on ? 880 : 520,
+                vol: 0.28,
+              });
+            },
+            start(t) {
+              [0, 7, 12].forEach((s, i) =>
+                tone(N(s), t + i * 0.065, i === 2 ? 0.3 : 0.1, {
+                  vol: 0.28,
+                  echo: i === 2,
+                }),
+              );
+            },
+            // a pick: a short rising blip, higher with every pair of the round
+            pick(t, n) {
+              const f = step(n - 1);
+              tone(f * 0.7, t, 0.14, { to: f, glide: 0.035, vol: 0.32 });
+              tone(f * 2, t + 0.02, 0.09, { type: "sine", vol: 0.06 });
+            },
+            whoosh(t) {
+              noise(t, 0.2, 500, 2600, 0.16);
+              tone(260, t, 0.07, { type: "sine", to: 180, vol: 0.14 });
+            },
+            undo(t) {
+              tone(700, t, 0.13, { to: 420, vol: 0.28 });
+              noise(t, 0.16, 2400, 600, 0.08);
+            },
+            right(t) {
+              tone(N(7), t, 0.2, { type: "sine", vol: 0.32, echo: true });
+              tone(N(12), t + 0.085, 0.42, {
+                type: "sine",
+                vol: 0.32,
+                echo: true,
+              });
+              tone(N(0), t, 0.3, { vol: 0.1 });
+            },
+            miss(t) {
+              tone(N(-8), t, 0.16, { to: N(-9), vol: 0.24 });
+              tone(N(-12), t + 0.13, 0.34, { to: N(-13), vol: 0.24 });
+            },
+            robot(t) {
+              tone(N(19), t, 0.035, { type: "square", vol: 0.045 });
+              tone(N(14), t + 0.055, 0.045, { type: "square", vol: 0.045 });
+            },
+            tick(t, k) {
+              tone(step(k - 1), t, 0.06, { vol: 0.2 });
+            },
+            slam(t) {
+              tone(150, t, 0.32, { type: "sine", to: 46, vol: 0.5 });
+              noise(t, 0.12, 380, 120, 0.14);
+            },
+            win(t) {
+              [0, 4, 7, 12].forEach((s, i) =>
+                tone(N(s), t + i * 0.09, i === 3 ? 0.75 : 0.16, {
+                  vol: 0.26,
+                  echo: true,
+                }),
+              );
+              tone(N(24), t + 0.5, 0.2, { type: "sine", vol: 0.06, echo: true });
+              tone(N(28), t + 0.58, 0.25, {
+                type: "sine",
+                vol: 0.05,
+                echo: true,
+              });
+            },
+            lose(t) {
+              [-5, -9, -12].forEach((s, i) =>
+                tone(N(s), t + i * 0.2, i === 2 ? 0.65 : 0.22, {
+                  vol: 0.22,
+                  echo: i === 2,
+                  to: i === 2 ? N(s) * 0.97 : 0,
+                }),
+              );
+            },
+            draw(t) {
+              tone(N(7), t, 0.16, { vol: 0.22 });
+              tone(N(4), t + 0.16, 0.36, { vol: 0.22, echo: true });
+            },
+          };
+          return function play(name, arg, delay) {
+            if (!state.sound || !boot()) return;
+            S[name](ac.currentTime + 0.005 + (delay || 0), arg);
+          };
+        })();
+        // square pixels on a canvas over the page; nothing runs while there are none
+        const FX = (() => {
+          let cv = null,
+            cx = null,
+            w = 0,
+            h = 0,
+            parts = [],
+            raf = 0,
+            last = 0;
+          function fit() {
+            const r = Math.min(window.devicePixelRatio || 1, 2);
+            w = document.documentElement.clientWidth;
+            h = document.documentElement.clientHeight;
+            cv.width = Math.round(w * r);
+            cv.height = Math.round(h * r);
+            cx.setTransform(r, 0, 0, r, 0, 0);
+          }
+          function ready() {
+            if (still()) return false;
+            if (!cv) {
+              cv = document.createElement("canvas");
+              cv.className = "fx";
+              cv.setAttribute("aria-hidden", "true");
+              document.body.appendChild(cv);
+              cx = cv.getContext("2d");
+              fit();
+              window.addEventListener("resize", fit);
+            }
+            return true;
+          }
+          const any = (a) => a[Math.floor(Math.random() * a.length)];
+          function add(p) {
+            if (parts.length > 500) return;
+            parts.push(p);
+            if (!raf) {
+              last = performance.now();
+              raf = requestAnimationFrame(frame);
+            }
+          }
+          function frame(now) {
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            cx.clearRect(0, 0, w, h);
+            parts = parts.filter((p) => (p.life -= dt) > 0);
+            for (const p of parts) {
+              const k = Math.pow(p.drag, dt * 60);
+              p.vx *= k;
+              p.vy = p.vy * k + p.g * dt;
+              p.ph += p.spin * dt;
+              p.x += (p.vx + p.sway * Math.sin(p.ph * 0.5)) * dt;
+              p.y += p.vy * dt;
+              // confetti turns: its width follows the cosine of its phase
+              const pw = p.spin
+                ? Math.max(1, Math.round(p.s * Math.abs(Math.cos(p.ph))))
+                : p.s;
+              cx.globalAlpha = Math.min(1, p.life / 0.3);
+              cx.fillStyle = p.c;
+              cx.fillRect(
+                Math.round(p.x - pw / 2),
+                Math.round(p.y - p.s / 2),
+                pw,
+                p.s,
+              );
+            }
+            cx.globalAlpha = 1;
+            raf = parts.length ? requestAnimationFrame(frame) : 0;
+          }
+          function burst(x, y, o) {
+            if (!ready()) return;
+            for (let i = 0; i < o.n; i++) {
+              const a = Math.random() * Math.PI * 2,
+                v = o.speed * (0.35 + Math.random() * 0.75);
+              add({
+                x,
+                y,
+                vx: Math.cos(a) * v,
+                vy: Math.sin(a) * v - (o.up || 0),
+                g: o.g,
+                drag: 0.93,
+                sway: 0,
+                ph: 0,
+                spin: 0,
+                s: any(o.size || [4]),
+                c: any(o.colors),
+                life: o.life * (0.6 + Math.random() * 0.6),
+              });
+            }
+          }
+          function confetti(n, colors) {
+            if (!ready()) return;
+            for (let i = 0; i < n; i++)
+              add({
+                x: Math.random() * w,
+                y: -10 - Math.random() * h * 0.3,
+                vx: (Math.random() - 0.5) * 40,
+                vy: 90 + Math.random() * 80,
+                g: 20,
+                drag: 1,
+                sway: 20 + Math.random() * 30,
+                ph: Math.random() * 6,
+                spin: 4 + Math.random() * 8,
+                s: any([6, 8]),
+                c: any(colors),
+                life: 4.5 + Math.random() * 2,
+              });
+          }
+          const clear = () => {
+            parts = [];
+          };
+          return { burst, confetti, clear };
+        })();
+        const PICK_FX = {
+          n: 12,
+          speed: 280,
+          life: 0.45,
+          g: 800,
+          colors: [PAL.you, PAL.ink],
+        };
+        const RIGHT_FX = {
+          n: 28,
+          speed: 460,
+          life: 0.7,
+          g: 900,
+          up: 120,
+          colors: [PAL.win, PAL.you, PAL.ink, PAL.green],
+          size: [4, 6],
+        };
+        const MISS_FX = {
+          n: 10,
+          speed: 140,
+          life: 0.6,
+          g: 380,
+          colors: [PAL.muted, PAL.edge],
+        };
+        const WIN_FX = {
+          n: 30,
+          speed: 520,
+          life: 0.8,
+          g: 900,
+          up: 150,
+          colors: [PAL.you, PAL.win, PAL.ink],
+          size: [4, 6],
+        };
+        const BOT_FX = {
+          n: 18,
+          speed: 380,
+          life: 0.6,
+          g: 800,
+          up: 100,
+          colors: [PAL.bot, PAL.cyan, PAL.ink],
+        };
+        const CONFETTI = [
+          PAL.you,
+          PAL.win,
+          PAL.bot,
+          PAL.lose,
+          PAL.ink,
+          PAL.cyan,
+        ];
+        const centre = (el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        };
+        // timers of the end-of-round show, cleared on every change of screen
+        let timers = [];
+        const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+        function hush() {
+          for (const x of timers) clearTimeout(x);
+          timers = [];
+        }
+        const replay = (el, cls) => {
+          el.classList.remove(cls);
+          void el.offsetWidth;
+          el.classList.add(cls);
+        };
+        // a heading as letters (with --i for staggered animation), words kept whole
+        function letters(el, text) {
+          el.textContent = "";
+          let i = 0;
+          text.split(" ").forEach((word, k) => {
+            if (k) el.append(" ");
+            const wd = document.createElement("span");
+            wd.className = "w";
+            for (const c of word) {
+              const ch = document.createElement("span");
+              ch.className = "ch";
+              ch.textContent = c;
+              ch.style.setProperty("--i", i++);
+              wd.appendChild(ch);
+            }
+            el.appendChild(wd);
+          });
+        }
+        // numbers that run up to their value; a later setNum or countUp on the same element stops them
+        const counting = new WeakMap();
+        function setNum(el, text) {
+          counting.delete(el);
+          el.textContent = text;
+        }
+        function countUp(el, to, show) {
+          const tok = {};
+          counting.set(el, tok);
+          if (still() || !(to > 0)) {
+            el.textContent = show(to);
+            return;
+          }
+          const t0 = performance.now();
+          const tickNum = (now) => {
+            if (counting.get(el) !== tok) return;
+            const k = Math.min(1, (now - t0) / 900);
+            el.textContent = show(
+              k < 1 ? Math.round(to * (1 - Math.pow(1 - k, 3))) : to,
+            );
+            if (k < 1) requestAnimationFrame(tickNum);
+          };
+          el.textContent = show(0);
+          requestAnimationFrame(tickNum);
+        }
+        function renderSnd() {
+          const b = $("snd");
+          b.classList.toggle("on", state.sound);
+          b.setAttribute("aria-pressed", String(state.sound));
+          b.setAttribute("aria-label", t("sound"));
+          b.title = t("sound");
+        }
+        function toggleSound() {
+          state.sound = !state.sound;
+          persist();
+          renderSnd();
+          SFX("toggle", true);
         }
 
         // ---- pairs: two random games of one genre, at least two review ranges apart ----
@@ -1339,6 +2077,8 @@
 
         // ---- views ----
         function setView(v) {
+          hush();
+          FX.clear();
           state.view = v;
           persist();
           for (const id of ["title", "game", "end", "stats"])
@@ -1365,6 +2105,7 @@
             state.rec.w + state.rec.d + state.rec.l ? recordText() : "";
         }
         function play() {
+          SFX("start");
           if (!state.round || state.round.done)
             state.round = { start: state.list.length, done: false };
           setView("game");
@@ -1385,11 +2126,15 @@
           });
         }
         let shownAt = null,
-          busy = false;
+          busy = false,
+          pipJust = false; // the last pip was just filled: it pops
         function setImg(img, shot, done) {
+          img.classList.remove("in");
           img.classList.add("loading");
           const ok = () => {
             img.classList.remove("loading");
+            void img.offsetWidth;
+            img.classList.add("in");
             done();
           };
           img.onload = ok;
@@ -1420,15 +2165,26 @@
             n: n + 1,
             N: ROUND,
           });
-          const pips = $("pips");
+          const pips = $("pips"),
+            ents = roundEntries();
           pips.textContent = "";
           for (let i = 0; i < ROUND; i++) {
             const p = document.createElement("i");
-            if (i < n) p.className = "done";
-            else if (i === n) p.className = "now";
+            if (i < n) {
+              const e = ents[i];
+              // an answer already shown on screen keeps its colour; hidden ones stay neutral
+              p.className =
+                e.f && counts(e)
+                  ? (e.p === "a") === T[e.a] > T[e.b]
+                    ? "ok"
+                    : "no"
+                  : "done";
+              if (pipJust && i === n - 1) p.classList.add("just");
+            } else if (i === n) p.className = "now";
             pips.appendChild(p);
           }
-          $("undo").disabled = n === 0 || !!roundEntries()[n - 1].f;
+          pipJust = false;
+          $("undo").disabled = n === 0 || !!ents[n - 1].f;
           const [a, b] = state.cur.map((i) => SHOTS[i]);
           shownAt = null;
           let ready = 0;
@@ -1439,8 +2195,9 @@
           setImg($("imgB"), b, one);
           fillMeta(a, $("gA"), $("tA"));
           fillMeta(b, $("gB"), $("tB"));
+          for (const c of [$("optA"), $("optB")]) replay(c, "enter");
         }
-        function answer(p, el) {
+        function answer(p, el, ev) {
           if (busy || !state.cur || state.view !== "game") return;
           busy = true;
           const [a, b] = state.cur;
@@ -1458,13 +2215,30 @@
           if (reveal) entry.f = 1; // the answer was shown right away: the server keeps the mark
           state.list.push(entry);
           state.cur = null;
+          pipJust = true;
+          const cards = [$("optA"), $("optB")];
+          for (const c of cards) c.classList.remove("enter");
           if (reveal) {
             persist();
             showReveal(a, b, p);
-          } else if (el) el.classList.add("hit");
+          } else if (p === "a" || p === "b") {
+            // the pick itself, without a hint of the answer: the card pops, the other steps back
+            const mine = cards[p === "a" ? 0 : 1];
+            mine.classList.add("hit");
+            cards[p === "a" ? 1 : 0].classList.add("dim");
+            SFX("pick", roundEntries().length);
+            const at =
+              ev && ev.detail
+                ? { x: ev.clientX, y: ev.clientY }
+                : centre(mine.querySelector(".frame"));
+            FX.burst(at.x, at.y, PICK_FX);
+          } else {
+            for (const c of cards) c.classList.add("dim");
+            SFX("whoosh");
+          }
           setTimeout(
             () => {
-              if (el) el.classList.remove("hit");
+              for (const c of cards) c.classList.remove("hit", "dim");
               hideReveal();
               busy = false;
               if (roundEntries().length >= ROUND) finishRound();
@@ -1473,7 +2247,7 @@
                 showPair();
               }
             },
-            reveal ? REVEAL_MS : 160,
+            reveal ? REVEAL_MS : 200,
           );
         }
         const REVEAL_MS = 1400;
@@ -1493,6 +2267,11 @@
             $("rb" + x).classList.toggle("on", key === bot);
           }
           $("pair").classList.add("reveal");
+          const good = p === right,
+            at = centre($(p === "a" ? "optA" : "optB").querySelector(".frame"));
+          SFX(good ? "right" : "miss");
+          SFX("robot", 0, 0.28); // with the robot's tag
+          FX.burst(at.x, at.y, good ? RIGHT_FX : MISS_FX);
         }
         function hideReveal() {
           $("pair").classList.remove("reveal");
@@ -1512,6 +2291,7 @@
           const e = state.list.pop();
           state.cur = [e.a, e.b];
           persist();
+          SFX("undo");
           showPair();
         }
         function finishRound() {
@@ -1523,8 +2303,10 @@
           state.fb++;
           persist();
           sync();
+          endFresh = true;
           setView("end");
         }
+        let endFresh = false; // the round has just ended: play the show once
         function renderEnd() {
           const res = (state.round && state.round.res) || {
             n: 0,
@@ -1532,10 +2314,10 @@
             m: 0,
             v: "none",
           };
+          const fresh = endFresh;
+          endFresh = false;
           const vd = $("verdict");
-          vd.className =
-            "verdict" + (res.v === "w" ? " win" : res.v === "l" ? " lose" : "");
-          vd.textContent = t(
+          const vText = t(
             res.v === "w"
               ? "win"
               : res.v === "l"
@@ -1544,16 +2326,82 @@
                   ? "draw"
                   : "none",
           );
-          $("youScore").textContent = res.h + "/" + res.n;
-          $("botScore").textContent = res.m + "/" + res.n;
-          $("fYou").className =
-            "fighter you" +
-            (res.v === "w" ? " win" : res.v === "l" ? " lose" : "");
-          $("fBot").className =
-            "fighter bot" +
-            (res.v === "l" ? " win" : res.v === "w" ? " lose" : "");
+          const fanfare = res.v === "w" ? "win" : res.v === "l" ? "lose" : "draw";
           $("recordEnd").textContent = recordText();
-          renderLog();
+          const final = () => {
+            vd.className =
+              "verdict" +
+              (res.v === "w" ? " win" : res.v === "l" ? " lose" : "");
+            letters(vd, vText);
+            $("youScore").textContent = res.h + "/" + res.n;
+            $("botScore").textContent = res.m + "/" + res.n;
+            $("fYou").className =
+              "fighter you" +
+              (res.v === "w" ? " win" : res.v === "l" ? " lose" : "");
+            $("fBot").className =
+              "fighter bot" +
+              (res.v === "l" ? " win" : res.v === "w" ? " lose" : "");
+            for (const id of ["recordEnd", "vsEnd"])
+              $(id).classList.remove("wait");
+            renderLog();
+          };
+          if (!fresh || still()) {
+            final();
+            if (fresh) SFX(fanfare);
+            return;
+          }
+          // the show: fighters slide in, VS slams down, both scores count up, then the verdict
+          vd.className = "verdict wait";
+          vd.textContent = vText;
+          $("fYou").className = "fighter you";
+          $("fBot").className = "fighter bot";
+          $("youScore").textContent = "0/" + res.n;
+          $("botScore").textContent = "0/" + res.n;
+          for (const id of ["recordEnd", "vsEnd"]) $(id).classList.add("wait");
+          $("logBox").hidden = true;
+          const vs = $("vsEnd");
+          later(() => {
+            vs.classList.remove("wait");
+            replay(vs, "slam");
+          }, 300);
+          later(() => {
+            replay(vs.parentElement, "jolt");
+            SFX("slam");
+          }, 520);
+          const steps = Math.max(res.h, res.m),
+            T0 = 750,
+            STEP = 110;
+          for (let k = 1; k <= steps; k++)
+            later(
+              () => {
+                if (k <= res.h) {
+                  $("youScore").textContent = k + "/" + res.n;
+                  replay($("youScore"), "bump");
+                }
+                if (k <= res.m) {
+                  $("botScore").textContent = k + "/" + res.n;
+                  replay($("botScore"), "bump");
+                }
+                SFX("tick", k);
+              },
+              T0 + k * STEP,
+            );
+          later(
+            () => {
+              final();
+              SFX(fanfare);
+              const face = (id) => centre($(id).querySelector(".face"));
+              if (res.v === "w") {
+                FX.confetti(120, CONFETTI);
+                const at = face("fYou");
+                FX.burst(at.x, at.y, WIN_FX);
+              } else if (res.v === "l") {
+                const at = face("fBot");
+                FX.burst(at.x, at.y, BOT_FX);
+              }
+            },
+            T0 + steps * STEP + 320,
+          );
         }
         // the round's pairs with the right answer, the player's pick and the robot's
         function renderLog() {
@@ -1572,6 +2420,7 @@
             const bot = E[e.a] > E[e.b] ? e.a : e.b;
             const mine = e.p === "a" ? e.a : e.p === "b" ? e.b : null;
             const row = el("div", "lrow");
+            row.style.setProperty("--i", i);
             row.appendChild(el("div", "lnum", String(i + 1)));
             for (const sh of [e.a, e.b]) {
               const cell = el("div", "lshot" + (sh === right ? " right" : ""));
@@ -1638,10 +2487,11 @@
           return Number.isFinite(v) && v >= 0 ? v : 0;
         };
         async function loadStats() {
-          $("sPeople").textContent = "…";
-          $("sBot").textContent = "…";
-          $("cPeople").textContent = "…";
-          $("cBot").textContent = "…";
+          for (const id of ["sPeople", "sBot", "cPeople", "cBot"])
+            setNum($(id), "…");
+          // the meters fill from empty every time
+          for (const id of ["mPeople", "mBot"]) $(id).style.width = "0%";
+          void $("mBot").offsetWidth;
           let S = null;
           try {
             const r = await fetch("/api/stats", { cache: "no-store" });
@@ -1653,12 +2503,15 @@
           const P = S ? num(S.players) : 0;
           const people = P ? num(S.people) : null,
             robot = P ? num(S.robot) : null;
-          $("sPeople").textContent =
-            people !== null ? Math.round(100 * people) + "%" : "—";
-          $("sBot").textContent =
-            robot !== null
-              ? Math.round(100 * robot) + "%"
-              : pct(all.m, all.n) + "%";
+          const perc = (v) => v + "%";
+          if (people !== null)
+            countUp($("sPeople"), Math.round(100 * people), perc);
+          else setNum($("sPeople"), "—");
+          countUp(
+            $("sBot"),
+            robot !== null ? Math.round(100 * robot) : pct(all.m, all.n),
+            perc,
+          );
           $("mPeople").style.width = (people !== null ? 100 * people : 0) + "%";
           $("mBot").style.width =
             (robot !== null ? 100 * robot : (100 * all.m) / all.n) + "%";
@@ -1687,8 +2540,13 @@
           }
           const tot = S && S.total;
           const TN = tot ? num(tot.n) : 0;
-          $("cPeople").textContent = tot ? fmt(num(tot.h)) : "—";
-          $("cBot").textContent = tot ? fmt(num(tot.m)) : "—";
+          if (tot) {
+            countUp($("cPeople"), num(tot.h), fmt);
+            countUp($("cBot"), num(tot.m), fmt);
+          } else {
+            setNum($("cPeople"), "—");
+            setNum($("cBot"), "—");
+          }
           $("cPeopleSub").textContent = TN ? pct(num(tot.h), TN) + "%" : " ";
           $("cBotSub").textContent = TN ? pct(num(tot.m), TN) + "%" : " ";
           const R = S && S.rounds;
@@ -1716,11 +2574,30 @@
         for (const id of ["menu1", "menu2", "menu3"])
           $(id).addEventListener("click", () => setView("title"));
         $("optA").addEventListener("click", (e) =>
-          answer("a", e.currentTarget),
+          answer("a", e.currentTarget, e),
         );
         $("optB").addEventListener("click", (e) =>
-          answer("b", e.currentTarget),
+          answer("b", e.currentTarget, e),
         );
+        $("snd").addEventListener("click", toggleSound);
+        // a soft click for every other button and switch; the game's own buttons make their own sounds
+        const OWN_SOUND = new Set([
+          "optA",
+          "optB",
+          "known",
+          "skip",
+          "undo",
+          "play",
+          "play2",
+          "again",
+          "snd",
+        ]);
+        document.addEventListener("click", (e) => {
+          const b = e.target.closest && e.target.closest("button, input");
+          if (!b || b.disabled || OWN_SOUND.has(b.id)) return;
+          if (b.type === "checkbox") SFX("toggle", b.checked);
+          else SFX("click");
+        });
         $("known").addEventListener("click", (e) =>
           answer("k", e.currentTarget),
         );
@@ -1761,6 +2638,11 @@
         document.addEventListener("keydown", (e) => {
           if (e.ctrlKey || e.metaKey || e.altKey) return;
           if (e.target && e.target.tagName === "TEXTAREA") return;
+          if (e.code === "KeyM") {
+            e.preventDefault();
+            toggleSound();
+            return;
+          }
           if (state.view === "game") {
             if (e.code === "ArrowLeft") {
               e.preventDefault();

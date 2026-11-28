@@ -2,6 +2,41 @@
 
 <!-- markdownlint-disable MD013 -->
 
+## Which model to use
+
+- **Text to image: MOSS-Image (`moss_image`).** The owner preferred it to
+  Qwen-Image in every pair of a side-by-side test (November 28, 2026, below):
+  more natural material detail and a closer reading of the construction.
+- **Editing and alpha: Qwen-Image (`qwen_image`).** MOSS has no
+  `image-to-image` and no `transparent` option. For a cut-out reference, cut
+  MOSS's picture out with `birefnet` ([3D guide](../guides/3d.md#transparent-references)).
+- Qwen-Image's licence is non-commercial, MOSS's is Apache-2.0.
+
+### MOSS-Image against Qwen-Image
+
+Six game props from one prompt each, seed 1, 1024×1024:
+
+- the props were a coffin, a gliding vulture, a drop-tower ride, a boat-rental
+  cabin, a small office and a suburban house;
+- each prompt followed the [3D guide](../guides/3d.md)'s reference-prompt
+  rules;
+- Qwen-Image ran with `transparent` on and 40 steps;
+- MOSS ran with 50 steps, guidance 3, on a plain light-grey background.
+
+| | Qwen-Image 2.1 | MOSS-Image |
+| --- | --- | --- |
+| Time per image | 211–226 s | 285–304 s |
+| Owner's choice | none | all six |
+
+- **Materials.** MOSS draws worn lacquer, wood grain and plumage. Qwen-Image's
+  surfaces are smoother and more toy-like.
+- **Construction.** MOSS reads the description more closely, for example
+  the cabin's plank landing on black posts and a lamp on the roof.
+- **Prohibitions.** MOSS follows them less strictly. The vulture's prompt
+  asked for “broad solid wing shapes, no thin separate feathers”. Qwen-Image
+  kept the wings solid; MOSS drew separate feathers. Check such parts before
+  the mesh jobs.
+
 ## Qwen-Image 2.1 (Q8): `qwen_image`
 
 Text to image with transparency and lettering, and instruction editing
@@ -19,7 +54,7 @@ Laptop (8 GB).
 | Peak VRAM | 5.2–5.3 GB; editing 7.5 GB |
 | Free RAM during generation | ≥15.5 GB |
 
-The best quality of the three image models tried (below). Plain-background
+Until MOSS-Image (above), the best quality of the image models tried. Plain-background
 props are clean painted game assets. “THE MOSSY LANTERN” signage has no errors.
 Transparent potion: 49% transparent, 50% opaque pixels, <1% translucent edge.
 Editing (“emerald crystal, a little moss on the lid”) retains shape/composition.
@@ -27,6 +62,29 @@ Editing (“emerald crystal, a little moss on the lid”) retains shape/composit
 Default 2K prioritizes quality; 1K is 3–6× faster.
 
 Details and integration findings: [server README](../../model_servers/qwen_image/README.md).
+
+## MOSS-Image SFT (bf16): `moss_image`
+
+Text to image with lettering and JSON layouts (`model_servers/moss_image`,
+port 9152). Tested November 28, 2026 on an RTX 3070 Laptop (8 GB).
+
+| | |
+| --- | --- |
+| License | Apache-2.0 |
+| Revision | `f972bd4b`; diffusers main `578c9b2` |
+| Models | 5B transformer bf16 (9.5 GB); Qwen3.5-9B encoder bf16 (16 GB) |
+| Loading | ~10 s; first offload-storage write (~25 GB): ~4 min |
+| Text-to-image, 50 steps | 1024² 301 s (5.2 s/step); 1456² 581 s (11 s/step) |
+| Peak VRAM | 6.7–7.1 GB |
+| Free RAM during generation | ≥22 GB |
+
+Two first images: a plain-background lantern prop (clean shape, green glass,
+moss on the lid) and a tavern interior whose sign reads “THE MOSSY LANTERN”
+without errors; the bard holds a guitar instead of the asked-for lute. Unlike
+Qwen-Image it is under a permissive licence, but it has no editing and no
+transparency, and at 1 MP it is slower (50 steps against 40).
+
+Details and integration findings: [server README](../../model_servers/moss_image/README.md).
 
 ## FLUX 3 Image Klein (Q8): `flux3`, dropped
 

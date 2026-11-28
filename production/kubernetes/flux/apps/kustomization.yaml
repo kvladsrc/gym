@@ -23,7 +23,6 @@ resources:
   - metrics-server
   - miniflux
   - minio
-  - nfs
   - ntfy
   - observability
   - opengrok
