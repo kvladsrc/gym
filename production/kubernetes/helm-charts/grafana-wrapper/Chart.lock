@@ -1,6 +1,6 @@
 dependencies:
 - name: grafana
   repository: https://grafana-community.github.io/helm-charts
-  version: 14.6.0
-digest: sha256:be86e5ac377abb7e4b75165d6a6d48c09210c04fbd0f96ef7c6b9f93650c76e6
-generated: "2026-11-25T16:22:40.543962516+01:00"
+  version: 14.6.1
+digest: sha256:2e5433c3bd1b3639c1dbf04dc07cabac63a32f16b71baf2cda6253f556616c2a
+generated: "2026-11-27T18:02:46.507415992Z"

@@ -8,9 +8,9 @@
   tasks:
     - name: Check Helm chart version bumps
       shell: |
-        git config --global http.sslVerify false
+        # Zuul prepares origin/<branch> and points origin at /dev/null:
+        # there is nothing to fetch, and the check needs no network.
         base="{{ zuul.branch | default('master') }}"
-        git fetch origin "${base}"
         CHART_VERSION_BASE="origin/${base}" \
           CHART_VERSION_TARGET="HEAD" \
           bash scripts/check_helm_chart_versions.sh

@@ -9,9 +9,12 @@ spec:
   ref:
     branch: master
   interval: 5m
+  # Flux applies nothing from the Talos machine configs, so they stay
+  # out of the artifact that source-controller serves in the cluster.
   ignore: |
     /*
     !/production/
+    /production/kubernetes/talos/
   timeout: 60s
   secretRef:
     name: gerrit-credentials

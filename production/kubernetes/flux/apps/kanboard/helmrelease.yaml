@@ -20,4 +20,4 @@ spec:
         namespace: flux-system
   dependsOn:
     - name: authentik
-    - name: nfs
+    - name: local-path-provisioner

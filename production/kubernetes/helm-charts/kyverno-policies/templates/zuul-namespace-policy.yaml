@@ -1,6 +1,6 @@
 ---
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
 metadata:
   name: label-zuul-namespace-privileged
   annotations:
@@ -11,25 +11,27 @@ metadata:
       Add privileged Pod Security Standard labels to the static Zuul namespace
       and the temporary build namespaces created by zuul-launcher.
 spec:
-  rules:
-    - name: label-namespace
-      match:
-        any:
-          - resources:
-              kinds:
-                - Namespace
-              names:
-                - zuul
-          - resources:
-              kinds:
-                - Namespace
-              selector:
-                matchLabels:
-                  zuul_kubernetes_kind: pod
-      mutate:
-        patchStrategicMerge:
-          metadata:
-            labels:
-              pod-security.kubernetes.io/enforce: privileged
-              pod-security.kubernetes.io/audit: privileged
-              pod-security.kubernetes.io/warn: privileged
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces"]
+  matchConditions:
+    - name: zuul-namespace
+      expression: >-
+        object.metadata.name == 'zuul' ||
+        object.metadata.?labels[?'zuul_kubernetes_kind'].orValue('') == 'pod'
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            metadata: Object.metadata{
+              labels: {
+                "pod-security.kubernetes.io/enforce": "privileged",
+                "pod-security.kubernetes.io/audit": "privileged",
+                "pod-security.kubernetes.io/warn": "privileged"
+              }
+            }
+          }

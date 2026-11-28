@@ -4,7 +4,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 # these recipes only dispatch to them. `just <model>` starts the server,
 # extra arguments go to it (e.g. `just qwen_image --port 9200`).
 
-servers := "qwen_image flux3 birefnet pbrfusion4 sam2 sam3 hunyuan3d21 hi3d lato2 deepmesh bpt trellis2_paint hairdeck fromsoma hunyuan_paint21 mia skintokens unirig kimodo mocapanything gvhmr gemx htd_refine prompthmr vitpose animation_tools audio2face chatterbox qwen3_tts stable_audio yue2 llm unlimited_ocr qwen_review"
+servers := "qwen_image moss_image flux3 birefnet pbrfusion4 sam2 sam3 hunyuan3d21 hi3d lato2 deepmesh bpt trellis2_paint hairdeck fromsoma hunyuan_paint21 mia skintokens unirig kimodo mocapanything gvhmr gemx htd_refine prompthmr vitpose animation_tools audio2face chatterbox qwen3_tts stable_audio yue2 llm qwen3_asr unlimited_ocr qwen_review"
 
 # Show the available commands
 default:
@@ -16,6 +16,13 @@ qwen_image *args:
     just --justfile qwen_image/justfile serve "$@"
 
 alias qwen-image := qwen_image
+
+# MOSS-Image SFT: images with lettering and JSON layouts, bf16 (port 9152)
+[positional-arguments]
+moss_image *args:
+    just --justfile moss_image/justfile serve "$@"
+
+alias moss-image := moss_image
 
 # FLUX 3 Image Klein Q8: images and editing in 16 steps, prompts expanded by its upsampler (port 9149)
 [positional-arguments]
@@ -198,6 +205,16 @@ gemma *args:
 [positional-arguments]
 qwen *args:
     just --justfile llm/justfile serve --model qwen3.8-27b --port 9107 "$@"
+
+# Hy-MT3 7B: translation between 102 languages, fully on the GPU (port 9153)
+[positional-arguments]
+translator *args:
+    just --justfile llm/justfile serve --model hy-mt3-7b --port 9153 "$@"
+
+# Qwen3-ASR 1.7B: speech to text in 30 languages, word timings for 11 (port 9151)
+[positional-arguments]
+qwen3_asr *args:
+    just --justfile qwen3_asr/justfile serve "$@"
 
 # Unlimited-OCR 2: a document page image to text (port 9132)
 [positional-arguments]

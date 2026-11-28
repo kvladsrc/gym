@@ -72,7 +72,8 @@ export async function onRequestPost({ request, env }) {
       return json({ error: "bad_pair" }, 400);
     if (p !== "a" && p !== "b" && p !== "k" && p !== "s")
       return json({ error: "bad_pick" }, 400);
-    const key = a < b ? a * 1000 + b : b * 1000 + a;
+    // shot indices run past 1000 (a * 1000 + b made (1, 1500) and (2, 500) "the same pair")
+    const key = a < b ? a * 100000 + b : b * 100000 + a;
     if (seen.has(key)) return json({ error: "repeat" }, 400);
     seen.add(key);
     const ms =

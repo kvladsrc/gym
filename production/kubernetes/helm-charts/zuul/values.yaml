@@ -2,6 +2,15 @@
 gerrit:
   server: cl.bonfirelit.dev
   user: zuul
+  # Gerrit's SSH host key, pinned for the executor's git. Without it, Zuul
+  # records the key the first time it reaches Gerrit after a start; if
+  # Gerrit is down at that moment, every merge fails until the executor
+  # restarts. Compare with: ssh-keyscan -p 29418 cl.bonfirelit.dev
+  # The executor reads a changed key only after a restart.
+  # yamllint disable rule:line-length
+  knownHosts: |
+    [cl.bonfirelit.dev]:29418 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFxhgIF+6qzvDB3qNzKQHHm+0HiQkm+WafIsprSUW78+KZJOeBOqlDfDKWqVcoqB+WjatkPcP5110TkKoSlJ3k0=
+  # yamllint enable rule:line-length
 
 zuul:
   zookeeper:
@@ -31,7 +40,6 @@ zuul:
   executor:
     count: 1
     diskLimitPerJob: 2048
-    terminationGracePeriodSeconds: 21600
     resources:
       requests:
         cpu: 200m
@@ -85,11 +93,13 @@ nxs:
     # auto-rollout checksums cannot see it. Bump this revision in the same
     # change as any zuul.conf edit to restart all Zuul components.
     podAnnotations:
-      bonfirelit.dev/zuul-conf-revision: "4"
+      bonfirelit.dev/zuul-conf-revision: "5"
 
   statefulSets:
     # Zuul SQL migrations are forward-only. Keep every component on the
     # same immutable image set and verify DB compatibility before rollback.
+    # The deployed tags come from flux/apps/zuul/helmrelease.yaml, where
+    # Renovate updates them; these defaults name the same release.
     zuul-scheduler:
       replicas: 1
       serviceName: zuul-scheduler
@@ -103,7 +113,7 @@ nxs:
         scheduler:
           image: quay.io/zuul-ci/zuul-scheduler
           # yamllint disable-line rule:line-length
-          imageTag: latest@sha256:005365352f6ef4a1db1eb9fa0990ddb17f3c8eb62988ae3d4e938e1de5cba571
+          imageTag: 14.3.0@sha256:d6b58c2c20b3466b491d079450cfc5fb9ded92613f4f6f8c0dbc30f0dfa59dca
           imagePullPolicy: IfNotPresent
           resources:
             requests:
@@ -166,20 +176,22 @@ nxs:
       securityContext:
         runAsUser: 10001
         runAsGroup: 10001
-      terminationGracePeriodSeconds: 30
+      # On SIGTERM the executor stops taking builds and waits for the
+      # running ones (executor.sigterm_method defaults to graceful). The
+      # longest jobs take about 7 min (helm-lint) and 16 min
+      # (renovate-bot); with 30 s they were killed and rerun. The zuul
+      # HelmRelease timeout covers this wait.
+      terminationGracePeriodSeconds: 1200
       containers:
         executor:
           image: quay.io/zuul-ci/zuul-executor
           # yamllint disable-line rule:line-length
-          imageTag: latest@sha256:7e204d321957bc15400a55e03d2037793437c87abef32c8b7911f1176972c003
+          imageTag: 14.3.0@sha256:92cb81d6a076af56617c8024ac14fb4e2222bb835769b35019583679eddbcdd9
           imagePullPolicy: IfNotPresent
           args:
             - /usr/local/bin/zuul-executor
             - -f
             - -d
-          env:
-            - name: ZUUL_EXECUTOR_SIGTERM_GRACEFUL
-              value: "1"
           ports:
             - containerPort: 7900
               name: logs
@@ -206,6 +218,10 @@ nxs:
             - name: connection-gerrit
               mountPath: /etc/zuul/connections/gerrit
               readOnly: true
+            - name: gerrit-known-hosts
+              mountPath: /etc/ssh/ssh_known_hosts
+              subPath: ssh_known_hosts
+              readOnly: true
       volumes:
         - name: zuul-var
           type: emptyDir
@@ -221,6 +237,9 @@ nxs:
         - name: connection-gerrit
           type: secret
           originalName: gerrit-secrets
+        - name: gerrit-known-hosts
+          type: configMap
+          originalName: gerrit-known-hosts
 
   deployments:
     zuul-fingergw:
@@ -236,7 +255,7 @@ nxs:
         fingergw:
           image: quay.io/zuul-ci/zuul-fingergw
           # yamllint disable-line rule:line-length
-          imageTag: latest@sha256:4ede190731fab2477d1d67934186c97cf276c2b565e6ab0863ff40fe5a0252d8
+          imageTag: 14.3.0@sha256:f7e8dc32b8a5c17b3b59baa280a1e7fb3235936ffd3062f0bf5259b34866bb9c
           imagePullPolicy: IfNotPresent
           resources:
             requests:
@@ -276,7 +295,7 @@ nxs:
         launcher:
           image: quay.io/zuul-ci/zuul-launcher
           # yamllint disable-line rule:line-length
-          imageTag: latest@sha256:6cac0b2ff4cca25e66e816b629e296fb48158bbd1ca3034d9eceaad6fa7d011b
+          imageTag: 14.3.0@sha256:0abdb2596b0c2a1e82325753482a7167fbe763f623d5e9ef14254711a2ffc2a4
           imagePullPolicy: IfNotPresent
           args:
             - /usr/local/bin/zuul-launcher
@@ -322,7 +341,7 @@ nxs:
         web:
           image: quay.io/zuul-ci/zuul-web
           # yamllint disable-line rule:line-length
-          imageTag: latest@sha256:902a5e24c3ecfd4349332d2d8715e57209b45ffcbad136a822a2b5e75e8e9210
+          imageTag: 14.3.0@sha256:ea3e36094a5a83dc656d9ac0feba18d66a0020886663f1680ecc019d52b9d8fc
           imagePullPolicy: IfNotPresent
           resources:
             requests:

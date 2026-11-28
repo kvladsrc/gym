@@ -130,7 +130,8 @@ for: `nvidia-smi --query-gpu=compute_cap --format=csv`.
 
 | Section | Server | Model | Does |
 | --- | --- | --- | --- |
-| Images | `qwen_image` | Qwen-Image 2.1 | Text → image, image editing |
+| Images | `moss_image` | MOSS-Image SFT 5B | Text → image with lettering and JSON layouts (objects and text in boxes); the recommended text-to-image model ([why](docs/models/text-to-image.md#which-model-to-use)) |
+| | `qwen_image` | Qwen-Image 2.1 | Text → image with transparency, image editing |
 | | `flux3` | FLUX 3 Image Klein | Text → image and editing in 16 steps; dropped after review, code kept ([why](docs/models/text-to-image.md)) |
 | | `birefnet` | BiRefNet | Background removal for images and videos |
 | | `pbrfusion4` | PBRFusion 4 | Flat texture → normal map or height map, tileable kept; [use](model_servers/pbrfusion4/README.md) |
@@ -156,6 +157,8 @@ for: `nvidia-smi --query-gpu=compute_cap --format=csv`.
 | | `sound` | Stable Audio Open | Sound effects and music up to 47 s |
 | | `song` | YuE2 | Songs with vocals from lyrics |
 | Text | `gemma`, `qwen` | Gemma 4 12B, Qwen3.8 27B | Text; Qwen also describes images and videos |
+| | `translator` | Hy-MT3 7B | Translation between 102 languages, fully on an 8 GB GPU; [measured](docs/models/text-to-text.md) |
+| | `qwen3_asr` | Qwen3-ASR 1.7B | Speech → text in 30 languages, word timings for 11 (SRT); [measured](docs/models/speech-to-text.md) |
 | | `unlimited_ocr` | Unlimited-OCR 2 | Document page image → text; [setup](model_servers/unlimited_ocr/README.md) |
 | | `qwen_review` | Qwen3.5-2B + LoRA | Game screenshot → predicted Steam reviews; [adapter](https://huggingface.co/zjgkkn/qwen3.5-2b-steam-reviews-lora), [setup](model_servers/qwen_review/README.md) |
 

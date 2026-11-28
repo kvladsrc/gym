@@ -11,11 +11,13 @@ just setup                        # environment + llama.cpp b11312 (~0.8 GB)
 just doctor                       # build, GPU visibility and downloaded models
 just serve                        # Gemma 4 12B on 127.0.0.1:9106
 just serve --model qwen3.8-27b    # Qwen3.8 27B
+just serve --model hy-mt3-7b      # Hy-MT3 7B, translation
 just test                         # no GPU or weights needed
 ```
 
-From `model_servers/`: `just gemma` (port 9106) and `just qwen` (port 9107).
-Both appear under “Text” in Studio, where the model can be selected.
+From `model_servers/`: `just gemma` (port 9106), `just qwen` (port 9107) and
+`just translator` (port 9153). They appear under “Text” in Studio, where the
+model can be selected.
 
 ## Models
 
@@ -23,23 +25,27 @@ Both appear under “Text” in Studio, where the model can be selected.
 | --- | --- | --- | --- | --- |
 | `gemma-4-12b` (default) | Q8_0, 12.7 GB | ~6.6 GB on GPU, rest in RAM | ~5 tokens/s | Fluent, consistent |
 | `qwen3.8-27b` | UD-Q4_K_M, 16.5 GB | ~6.3 GB on GPU, rest in RAM | ~3.5 tokens/s | Richer detail, but occasional grammar errors in Q4 |
+| `hy-mt3-7b` | Q6_K, 6.2 GB | Fully on GPU, 6.6 GB with its 8,192-token context | ~28 tokens/s | Translation model: follows translation instructions, not a general assistant |
 
 llama.cpp fits as many layers on GPU as possible (`--fit`), reading the rest
 from RAM. Large models therefore run, but more slowly. Loading takes about
-20 seconds with a downloaded file; first start downloads 12.7 or 16.5 GB.
-Both are Apache-2.0.
+20 seconds with a downloaded file (Hy-MT3: 6 s); first start downloads the
+file. All three are Apache-2.0.
 
 ## Parameters
 
 - **Answer length** (tokens) and **variability** (temperature) are primary.
 - top-k and top-p. Sampling defaults follow model cards: Gemma 4 uses
   temperature 1.0, top_k 64, top_p 0.95; Qwen3.8 uses 1.0, 20, 0.95; min_p 0.
+  Hy-MT3 uses 0.7, 20, 0.6 and a repetition penalty of 1.05; it has no
+  reasoning mode, so “think before answering” changes nothing.
 - **Think before answering** is off by default (slower for text). Reasoning is
   excluded from output; 4096 tokens are added to the answer budget for it.
   Qwen3.8 uses “low” effort (otherwise its template chooses “xhigh”, costing
   thousands of tokens).
 - **System instruction** defaults to helping make a game, answering in Russian
-  without introductions.
+  without introductions. Hy-MT3 has none by default (its card gives none, and
+  this one would pull translations into Russian).
 - Optional **text** input supplies material to edit or continue; the prompt
   becomes the instruction (“shorten”, “make darker”). This makes the task
   X-to-X and suitable for evolution.
@@ -50,7 +56,8 @@ same seed repeats the answer. llama.cpp treats 4294967295 as random; it is
 replaced with 0.
 
 Output is canonicalized (ADR-003). Non-UTF-8 text or requests exceeding the
-16,384-token context are request errors (422).
+model's context (16,384 tokens; Hy-MT3 8,192, so that it stays on the GPU)
+are request errors (422).
 
 ## Internals
 

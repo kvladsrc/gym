@@ -1,10 +1,10 @@
 /* Keep the palette local: Home Manager installs this stylesheet as a symlink. */
 @define-color frame #181a1b;
-@define-color panel #252321;
-@define-color border #454039;
-@define-color text #d9d3c7;
-@define-color selected #37342e;
-@define-color accent #b9aa8c;
+@define-color panel #222527;
+@define-color border #3b4042;
+@define-color text #d8d6d0;
+@define-color selected #2e3335;
+@define-color accent #8fb5ad;
 
 * {
   font-family: "Mononoki Nerd Font";

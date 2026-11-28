@@ -6,9 +6,19 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1h
+  # A failed run is retried after 1, 2, 4 ... minutes, then every 30,
+  # not every 15 s (the default): each retry starts a runner pod and
+  # installs the providers again.
+  retryStrategy: ExponentialBackoff
+  retryInterval: 30s
+  maxRetryInterval: 30m
   parallelism: 1
   path: ./production/terraform
   approvePlan: auto
+  # Install the providers recorded in .terraform.lock.hcl. With the
+  # default (true) init upgrades to the newest version in range on every
+  # run, and the auto-approved plan applies it unreviewed.
+  upgradeOnInit: false
   writeOutputsToSecret:
     name: production-output
 

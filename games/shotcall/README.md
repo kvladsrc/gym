@@ -6,10 +6,16 @@ reviews. A round is ten pairs against the robot, the
 [`qwen_review`](../../qwen_review) forecaster, and the statistics screen
 compares all players with it.
 
-- Pairs are drawn on the page from 3,052 screenshots of the 763 held-out
-  2026 games with more than 30 reviews: same genre group, review classes at
-  least two apart, no game pair twice. 18+ games are off by default.
+- Pairs are drawn on the page from 8,088 screenshots of 2,022 games of 2026
+  with more than 30 reviews that the robot never trained on: the 763
+  held-out games released by 20 August, and 1,259 released from 21 August to
+  27 October, after its training data was collected. Same genre group,
+  review classes at least two apart, no game pair twice. 18+ games are off
+  by default.
 - English by default, Russian on the switch. Pixel style.
+- Quiet sounds synthesized in the page (Web Audio, no files), switched off
+  with the speaker button or `M`. Motion and particles stop when the system
+  asks for reduced motion.
 - No review counts are shown, so players cannot learn the answers.
 
 ## How it works

@@ -2,9 +2,9 @@
 terraform.tfvars
 *.tfvars
 
-# Terraform internals
+# Terraform internals. The provider lock file is committed, so the
+# runner installs the reviewed versions.
 .terraform/
-.terraform.lock.hcl
 
 # State files — these should be in S3 backend, never commit
 *.tfstate

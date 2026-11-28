@@ -1,0 +1,14 @@
+{{- if .Values.gitGC.enabled }}
+---
+apiVersion: "gerritoperator.google.com/v1beta17"
+kind: GitGarbageCollection
+metadata:
+  name: {{ .Values.gerrit.name }}-git-gc
+  labels:
+    {{- include "gerrit.labels" . | nindent 4 }}
+spec:
+  cluster: {{ .Values.gerrit.name }}
+  schedule: {{ .Values.gitGC.schedule | quote }}
+  resources:
+    {{- toYaml .Values.gitGC.resources | nindent 4 }}
+{{- end }}

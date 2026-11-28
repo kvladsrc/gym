@@ -23,7 +23,7 @@ kanboard:
       persistentVolumeClaim:
         name: kanboard-pvc
         create: true
-        storageClass: "nfs-client"
+        storageClass: "local-backed-up"
         size: 5Gi
         accessMode: ReadWriteOnce
 

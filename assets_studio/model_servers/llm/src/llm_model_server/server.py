@@ -41,7 +41,6 @@ from model_server_sdk import (
 
 logger = logging.getLogger("llm_model_server")
 
-CONTEXT_TOKENS = 16_384
 LOAD_TIMEOUT_S = 900  # reading ~17 GB from disk the first time
 REQUEST_TIMEOUT_S = 3600  # minutes at a few tokens per second are fine
 # Room for the reasoning when thinking is on: it counts against max_tokens.
@@ -111,6 +110,11 @@ def params_for(spec: ModelSpec) -> type[Params]:
             json_schema_extra=ui(ru="Top-k (0 — без ограничения)"),
         )
         top_p: float = Field(default=spec.top_p, gt=0, le=1, description="Top-p")
+        system: str = Field(
+            default=DEFAULT_SYSTEM if spec.system is None else spec.system,
+            description="System instruction",
+            json_schema_extra=ui(ru="Системная инструкция"),
+        )
 
     return ModelParams
 
@@ -191,7 +195,7 @@ class LlmServer(ModelServer):
         command = [
             str(runtime.server_binary()),
             *("--model", self._weights, "--host", "127.0.0.1", "--port", str(port)),
-            *("--ctx-size", str(CONTEXT_TOKENS), "--parallel", "1"),
+            *("--ctx-size", str(self.spec.context), "--parallel", "1"),
             # Thinking goes to a separate field, never into the text.
             *("--reasoning-format", "deepseek", "--no-webui"),
             *self.runtime_args(),
@@ -290,6 +294,7 @@ class LlmServer(ModelServer):
             "top_k": params.top_k,
             "top_p": params.top_p,
             "min_p": 0.0,  # the model cards' setting, not llama.cpp's 0.05
+            "repeat_penalty": self.spec.repeat_penalty,
             "seed": llama_seed(seed),
             # A cached prefix is evaluated in other batch shapes than a fresh
             # one: the same seed must give the same text.

@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 mod assets_studio
 mod cothic "games/cothic"
 mod cv
+mod dubbing
 mod? finish_the_game "games/finish_the_game"
 mod? fjord "games/fjord"
 mod neural_network

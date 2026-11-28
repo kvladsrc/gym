@@ -27,5 +27,5 @@ spec:
       valuesKey: values.yaml
   dependsOn:
     - name: authentik
-    - name: nfs
+    - name: local-path-provisioner
     - name: postgresql

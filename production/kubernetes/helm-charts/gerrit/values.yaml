@@ -6,13 +6,22 @@ namespace: gerrit-cluster
 containerImages:
   imagePullPolicy: IfNotPresent
 
-# Storage configuration
+# Storage on the node's disk.
 storage:
   storageClasses:
-    readWriteOnce: nfs-client
-    readWriteMany: nfs-client
+    # The site: caches, the search index and logs, which can be rebuilt.
+    readWriteOnce: local-rebuildable
+    # Only for the operator's own shared claim, which the claim below
+    # replaces.
+    readWriteMany: local-backed-up
   sharedStorage:
     size: 5Gi
+    # The repositories, on a claim of this chart
+    # (templates/shared-claim.yaml) that the nightly bundles back up.
+    # The operator's own shared claim must be ReadWriteMany, which the
+    # node's disk cannot provide.
+    claim: gerrit-shared
+    storageClass: local-backed-up
 
 # Ingress configuration
 ingress:
@@ -22,6 +31,42 @@ ingress:
 
 # Server ID
 serverId: "fa055522-fbb2-4b57-9edf-472ebb4425f4"
+
+# Native git gc of every repository on the shared volume: the operator
+# runs it as a CronJob with the k8sgerrit/git-gc image. Nothing ran gc
+# before, and by 2026-11 src.git held 2753 packs, 8 GiB for 0.5 GiB of
+# objects: clones timed out in Flux and the Gerrit healthcheck failed.
+gitGC:
+  enabled: true
+  # UTC. Renovate runs at 00, 06, 12 and 18.
+  schedule: "0 3 * * *"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1
+      memory: 1Gi
+
+# Nightly git bundle of every repository on the shared volume into the
+# gerrit-backup claim (templates/backup.yaml). A bundle holds every ref,
+# so the review data in NoteDb comes back with git clone --mirror. The
+# site volume is not in it: caches, the search index and logs can be
+# rebuilt; the per-user "reviewed" marks in db/ would be lost.
+backup:
+  enabled: true
+  # UTC: after Renovate (00:00), before the git gc above (03:00).
+  schedule: "30 1 * * *"
+  size: 5Gi
+  # yamllint disable-line rule:line-length
+  image: docker.io/alpine/git:v2.54.1@sha256:29cff25811f790b9f72fc266bf8009a5a911714c0e03c31c47339c50909d9aef
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1
+      memory: 1Gi
 
 # Gerrit instance configuration
 gerrit:
@@ -37,20 +82,30 @@ gerrit:
       cpu: 2
       memory: 2Gi
 
+  # ClusterIP only: with auth.type HTTP, Gerrit trusts the identity the
+  # Authentik outpost passes on, so only the outpost may reach the HTTP
+  # port. Envoy routes cl.bonfirelit.dev and SSH port 29418 here.
   service:
-    type: NodePort
+    type: ClusterIP
     httpPort: 80
     sshPort: 29418
 
   site:
     size: 5Gi
 
+  # The operator always probes /config/server/healthcheck~status and
+  # takes only the timings from here. The endpoint fails when any check
+  # fails, and on the NFS volume the jgit check often took longer than
+  # its 500 ms default; healthcheckConfig below raises that.
   startupProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 10
     successThreshold: 1
-    failureThreshold: 10
+    # 10 minutes. Starts during NFS stalls took longer than the old
+    # 130 s, and each kill began the next start from scratch: three in
+    # a row from 23:13 to 23:18 UTC on 2026-11-26.
+    failureThreshold: 60
 
   readinessProbe:
     initialDelaySeconds: 30
@@ -64,7 +119,21 @@ gerrit:
     periodSeconds: 10
     timeoutSeconds: 10
     successThreshold: 1
-    failureThreshold: 3
+    # 5 minutes. A restart cannot end a storage stall, such as the NFS
+    # volume's: the new JVM waits for the same volume and then spends the
+    # startup budget above.
+    failureThreshold: 30
+
+  # $site/etc/healthcheck.config. It replaces the operator's default
+  # file, so the two checks that default disables are disabled here too.
+  # The per-check timeout (ms) stays below the probes' 10 s.
+  healthcheckConfig: |-
+    [healthcheck]
+      timeout = 5000
+    [healthcheck "auth"]
+      enabled = false
+    [healthcheck "querychanges"]
+      enabled = false
 
   # yamllint disable rule:line-length
   plugins:

@@ -24,4 +24,3 @@ spec:
       valuesKey: values.yaml
   dependsOn:
     - name: envoy-gateway-crds
-    - name: nfs

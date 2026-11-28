@@ -22,6 +22,10 @@ Key findings:
   rated 5 came from these four jobs: a transparent 1024×1024 reference,
   Hunyuan3D's defaults, Hi3D at 512 simplifying to 40K triangles, and
   TRELLIS.2 painting that mesh.
+- **Pictures: MOSS-Image first** (owner's choice in a side-by-side test,
+  November 28, 2026). Cut its references out with BiRefNet; Qwen-Image stays
+  for editing and native transparency
+  ([text to image](../models/text-to-image.md#which-model-to-use)).
 - **Describe one object by its construction:** parts, materials, counts and
   what it stands on. Ask for a three-quarter view from slightly above, the
   whole object in frame, even light, no background and no shadows.

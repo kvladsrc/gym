@@ -4,6 +4,9 @@ Three HTTP MCP servers on this machine serve agents in this repository.
 Claude Code reads them from `.mcp.json`; an agent without MCP uses the HTTP
 API or command line given for each.
 
+Use them on your own initiative whenever they help the result; the owner
+does not need to ask for them. Subagents get the same services.
+
 They are the owner's processes, started from the service panel
 (`just panel`, <http://127.0.0.1:9090/>). If one is down, ask the owner to
 start it. Do not start, stop or restart them yourself (see `AGENTS.md`).
@@ -19,7 +22,12 @@ start it. Do not start, stop or restart them yourself (see `AGENTS.md`).
   file path. A job's output can feed the next job before it exists
   (`input_jobs`). An unavailable server is just not running: submit anyway,
   since the launcher loads one GPU model at a time and jobs may wait minutes.
-  Ask the owner before queueing many jobs.
+  The Studio guards its own memory: it never runs more than one model server,
+  even with hundreds of jobs waiting, so queue what the work needs. Prefer
+  fewer, larger jobs to thousands of tiny ones (one per text line).
+- **Heavy work beside the Studio.** The machine ran out of memory when a
+  Unity build or Editor, or a yaqs reindex, ran while the Studio loaded a
+  model. Start such work while the Studio queue is empty.
 - **The GPU for your own work** (training, embeddings, GPU tests): run it as
   `just --justfile assets_studio/justfile gpu-hold <command>`. The launcher's
   model finishes the jobs queued for it and stops, and no model starts until
@@ -50,8 +58,8 @@ command line `just yaqs search "question"`.
 - Search the books only, the default corpus; do not use `corpus=kb` or `all`
   unless the owner asks.
 - A semantic search loads the embedding model on the CPU, about 16 GB of
-  RAM, unloaded again after five minutes without one. Check free memory first
-  (the panel shows it), especially while Studio jobs run.
+  RAM, unloaded again after five minutes without one. Searching is fine while
+  Studio jobs run; reindexing is not (see above).
 
 ## Shot Search: Steam screenshots like ours
 

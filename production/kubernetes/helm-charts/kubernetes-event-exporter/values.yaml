@@ -6,6 +6,11 @@ nxs:
   generic:
     hookAnnotations: null
     usePredefinedAffinity: false
+    # The exporter reads its config once, at start: a new checksum
+    # restarts it when the config below changes.
+    podAnnotations:
+      bonfirelit.dev/config-checksum: >-
+        {{ toYaml .Values.wrapperConfigMaps | sha256sum }}
 
   serviceAccount:
     event-exporter:
@@ -114,6 +119,15 @@ nxs:
                   - receiver: ntfy
                     type: Warning
                     reason: CrashLoopBackOff
+                  # A Job that gave up, such as a nightly backup, and a
+                  # CronJob that could not start or track its Jobs.
+                  - receiver: ntfy
+                    type: Warning
+                    kind: Job
+                    reason: "BackoffLimitExceeded|DeadlineExceeded|PodFailurePolicy"
+                  - receiver: ntfy
+                    type: Warning
+                    kind: CronJob
                   - receiver: ntfy
                     type: Warning
                     kind: Node

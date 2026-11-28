@@ -1,8 +1,8 @@
 font=Mononoki Nerd Font 12
 background-color=#181a1b
-text-color=#d9d3c7
-border-color=#b9aa8c
-progress-color=over #37342e
+text-color=#d8d6d0
+border-color=#8fb5ad
+progress-color=over #2e3335
 border-size=1
 border-radius=0
 padding=12
@@ -15,7 +15,7 @@ ignore-timeout=1
 anchor=top-right
 
 [urgency=low]
-border-color=#454039
+border-color=#3b4042
 default-timeout=4000
 
 [urgency=high]

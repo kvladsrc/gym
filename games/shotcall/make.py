@@ -1,12 +1,18 @@
 """Data for Shot Call (formerly «Сколько отзывов?»: which of two games is more popular), base v2 (2026-11-25).
 
-Every screenshot of the held-out 2026 games (labels_2026c split val: the Studio model full1_2026 never
-trained on them) with more than 30 reviews: 763 games, 3,052 shots. The 120 adult or sexual games (Steam's
-adult flag or content descriptors, plus EXCLUDE) come last, ids s2573 on, marked x=1: the page shows
-them only when the player turns «Игры 18+» on (off by default). They were appended after the first
-deploy of this base, so the earlier ids and answers stay valid.
-The model's forecast is its own per-shot prediction from the holdout eval. Base v1 (500 shots, one per
-game, all review classes) is retired; its players stay in the D1 tables v1_*.
+Every screenshot of the held-out 2026 games (labels_2026c split val: never trained on) with more than 30
+reviews: 763 games, 3,052 shots. The 120 adult or sexual games (Steam's adult flag or content descriptors,
+plus EXCLUDE) come last, ids s2573 on, marked x=1: the page shows them only when the player turns «Игры
+18+» on (off by default). They were appended after the first deploy of this base, so the earlier ids and
+answers stay valid.
+Appended on 2026-11-27 from s3053 on: the games released 2026-08-21..LATE_LAST_DAY (after the training
+crawl, so no model saw them) with more than 30 reviews on 2026-11-27, qwen_review/data/late2026 (collect.py
+sample/fetch/labels). x=1 marks their adult games the same way.
+The robot is the qwen_review run full1_2026: its own per-shot prediction from the holdout eval and from
+the evaluation of the late games with the same adapter (data/runs/full1_2026_late). The HL-Gauss run now in
+the Studio (hl_2026) was not better on these pairs (2026-11-27: 72.7% vs 73.6% of all safe pairs, on the
+played ones 73.1% vs 74.9%), so the robot stayed. Base v1 (500 shots, one per game, all review classes)
+is retired; its players stay in the D1 tables v1_*.
 
 Writes data/shots/sNNNN.jpg (hard links into qwen_review/data), data/data.json (what the page shows, plus
 the answers lightly scrambled for the round scores) and data/key.json (never published). The ids must not
@@ -21,10 +27,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 QR = os.path.join(os.path.dirname(os.path.dirname(HERE)), "qwen_review")
 DATA = os.path.join(HERE, "data")
 SHOTS = f"{QR}/data/full/data/shots"
+LATE = f"{QR}/data/late2026"
+LATE_LAST_DAY = "2026-10-27"  # released at least a month before the reviews were read
+PREDICTIONS = (
+    f"{QR}/data/runs/full1_2026/eval_val_last-1658_all_predictions.jsonl",
+    f"{QR}/data/runs/full1_2026_late/eval_test_last-1658_all_predictions.jsonl",
+)
 SEXUAL = {1, 3, 4}  # Steam content descriptors with nudity/sexual content
 MIN_REVIEWS = 31  # «больше 30 отзывов»
-# appids dropped after looking at the v1 contact sheets (sexualised art the Steam flags missed)
-EXCLUDE = {3982380, 3919190, 4593980, 3124920}
+# appids moved to 18+ after looking at their screenshots (sexualised art the Steam flags missed): the v1
+# contact sheets, then 4233960 among the late games (2026-11-27)
+EXCLUDE = {3982380, 3919190, 4593980, 3124920, 4233960}
+# appids left out altogether: 3982450 shows a swastika
+DROP = {3982450}
 TOP_GENRES = (
     "Action",
     "Adventure",
@@ -47,29 +62,48 @@ def cls(n):
 
 argmax = lambda pr: max(range(10), key=lambda c: pr[c])
 preds = {}
-with open(f"{QR}/data/runs/full1_2026/eval_val_last-1658_all_predictions.jsonl") as f:
-    for line in f:
-        p = json.loads(line)
-        preds[(p["appid"], p["shot"])] = p
+for path in PREDICTIONS:
+    with open(path) as f:
+        for line in f:
+            p = json.loads(line)
+            preds[(p["appid"], p["shot"])] = p
 nsfw = lambda g: bool(
     g["adult"] or SEXUAL & set(g["content_descriptors"]) or g["appid"] in EXCLUDE
 )
-games = []
-with open(f"{QR}/data/full/labels_2026c.jsonl") as f:
-    for line in f:
-        g = json.loads(line)
-        if g["split"] == "val" and g["reviews"] >= MIN_REVIEWS:
-            games.append(g)
-games.sort(key=lambda g: (nsfw(g), g["appid"]))
 
-picks = []
-for gi, g in enumerate(games):
+def read_games(path, keep):
+    with open(path) as f:
+        found = [g for g in map(json.loads, f) if keep(g) and g["appid"] not in DROP]
+    return sorted(found, key=lambda g: (nsfw(g), g["appid"]))
+
+
+# (game, its screenshot folder): base v2 first, then the late games, so the earlier ids stay put
+games = [
+    (g, SHOTS)
+    for g in read_games(
+        f"{QR}/data/full/labels_2026c.jsonl",
+        lambda g: g["split"] == "val" and g["reviews"] >= MIN_REVIEWS,
+    )
+]
+games += [
+    (g, f"{LATE}/data/shots")
+    for g in read_games(
+        f"{LATE}/labels.jsonl",
+        lambda g: g["reviews"] >= MIN_REVIEWS
+        and "2026-08-21" <= (g["store_date"] or g["date"]) <= LATE_LAST_DAY,
+    )
+]
+assert len({g["appid"] for g, _ in games}) == len(games)
+
+picks, sources = [], {}
+for gi, (g, shots_dir) in enumerate(games):
     pg = next((n for n in g["tags"] + g["genres"] if n in TOP_GENRES), "Other")
     for shot in sorted(g["shots"]):
-        src = f"{SHOTS}/{g['appid']}_{shot:02d}.jpg"
+        src = f"{shots_dir}/{g['appid']}_{shot:02d}.jpg"
         if not os.path.exists(src):
             continue
         p = preds[(g["appid"], shot)]
+        sources[f"s{len(picks) + 1:04d}"] = src
         picks.append(
             {
                 "id": f"s{len(picks) + 1:04d}",
@@ -101,7 +135,7 @@ for k in picks:
     dst = f"{DATA}/shots/{k['id']}.jpg"
     if os.path.exists(dst):
         os.remove(dst)
-    os.link(f"{SHOTS}/{k['appid']}_{k['shot']:02d}.jpg", dst)
+    os.link(sources[k["id"]], dst)
 
 Path(f"{DATA}/key.json").write_text(
     json.dumps({"version": 2, "picks": picks}, ensure_ascii=False, indent=1)

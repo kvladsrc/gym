@@ -267,6 +267,11 @@ in
     butler # itch.io uploads (games/soulslike)
     uv
     dsh
+
+    # Cluster. scripts/backup_cluster.sh runs from cron, outside the
+    # repository's dev shell.
+    kubectl
+    talosctl
   ];
 
   home.file = {
@@ -375,32 +380,32 @@ in
       term = "xterm-256color";
       # Quiet Orbit: keep terminal surfaces aligned with the desktop shell.
       background = "#181a1b";
-      foreground = "#d9d3c7";
-      cursor = "#b9aa8c";
+      foreground = "#d8d6d0";
+      cursor = "#8fb5ad";
       cursor_text_color = "#181a1b";
-      selection_background = "#454037";
-      selection_foreground = "#eee8dc";
+      selection_background = "#354042";
+      selection_foreground = "#eeece6";
       url_color = "#a8bcc0";
-      active_tab_background = "#37342e";
-      active_tab_foreground = "#d9d3c7";
+      active_tab_background = "#2e3335";
+      active_tab_foreground = "#d8d6d0";
       inactive_tab_background = "#181a1b";
-      inactive_tab_foreground = "#aaa398";
-      color0 = "#252321";
+      inactive_tab_foreground = "#a3a29d";
+      color0 = "#222527";
       color1 = "#ca9187";
       color2 = "#a3b89a";
       color3 = "#c7a06c";
       color4 = "#9caebb";
       color5 = "#b1a0b5";
       color6 = "#94b6af";
-      color7 = "#d9d3c7";
-      color8 = "#827c72";
+      color7 = "#d8d6d0";
+      color8 = "#7f817e";
       color9 = "#e0afa3";
       color10 = "#bbceb0";
       color11 = "#ddc397";
       color12 = "#b3c6d2";
       color13 = "#ccbacf";
       color14 = "#b0d0c8";
-      color15 = "#eee8dc";
+      color15 = "#eeece6";
     };
   };
 
